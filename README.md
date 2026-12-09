@@ -39,11 +39,11 @@ npm run mcp
 ## Deploying to `kld3000` (Docker + ZFS)
 
 ```bash
-# 1. On kld3000, prepare the ZFS data directory (owned by container uid 1000)
+# 1. On <host>, prepare the ZFS data directory (owned by container uid 1000)
 sudo mkdir -p /mnt/dpool/agentpulse
 sudo chown 1000:1000 /mnt/dpool/agentpulse
 
-# 2. Copy repo to kld3000 (e.g. /mnt/dpool/code/agentpulse), create .env from .env.example
+# 2. Copy repo to <host> (e.g. /mnt/dpool/code/agentpulse), create .env from .env.example
 cp .env.example .env
 # Edit .env with your AGENTPULSE_SALT, admin credentials, and AGENTPULSE_SECURE_COOKIES
 

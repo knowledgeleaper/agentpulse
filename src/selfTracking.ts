@@ -8,7 +8,7 @@ import { sourceTag } from './trafficSources.ts';
 // (/api/ingest), the tracker itself, the API, health checks and the operator's own visits are not, so measuring
 // can't feed on itself.
 const TRACKED_PATHS = new Set([
-  '/', '/demo', '/llms.txt', '/llm.txt', '/openapi.json', '/.well-known/x402', '/agents.json', '/.well-known/agents.json', '/robots.txt',
+  '/', '/demo', '/agents', '/caught', '/llms.txt', '/llm.txt', '/openapi.json', '/.well-known/x402', '/agents.json', '/.well-known/agents.json', '/robots.txt',
 ]);
 
 export const selfSiteId = () => process.env.AGENTPULSE_SELF_SITE?.trim() || 'useagentpulse';
@@ -51,6 +51,7 @@ export function recordOwnRequest(store: AnalyticsStore, req: IncomingMessage, pa
       referrer: externalReferrer(req),
       secFetch: { mode: header(req, 'sec-fetch-mode'), dest: header(req, 'sec-fetch-dest') },
       acceptHeader: header(req, 'accept'),
+      signatureAgent: header(req, 'signature-agent'),
       statusCode,
     });
     const tag = sourceTag(req.url);

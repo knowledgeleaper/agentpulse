@@ -9,6 +9,11 @@ import { agentsJson, robotsTxt, wellKnownX402 } from './agentDiscovery.ts';
 import { IngestRateLimit } from './ingestRateLimit.ts';
 import { demoData, parseRange } from './demoData.ts';
 import { renderDemoPage } from './demoPage.ts';
+import { agentBenchmark, BENCHMARK_DAYS } from './agentBenchmark.ts';
+import { renderAgentsPage } from './agentsPage.ts';
+import { answerConfession, answerVerdict } from './caughtApi.ts';
+import { renderCaughtPage } from './caughtPage.ts';
+import { confessionsFor } from './confessions.ts';
 import { renderLandingPage } from './landingPage.ts';
 import { llmsTxt } from './llmsTxt.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
@@ -584,6 +589,37 @@ export async function handleAnalyticsRequest(
     const data = demoData(store, selfSiteId(), parseRange(url.searchParams.get('range')));
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
     res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/agents') {
+    const ctx = paidContext(store);
+    const traceId = recordOwnRequest(store, req, pathname, 200);
+    const tally = confessionsFor(store.db).tally(selfSiteId(), BENCHMARK_DAYS);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(renderAgentsPage(agentBenchmark(store, selfSiteId()), tally, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/caught') {
+    const ctx = paidContext(store);
+    const traceId = recordOwnRequest(store, req, pathname, 200);
+    const tally = confessionsFor(store.db).tally(selfSiteId(), BENCHMARK_DAYS);
+    // no-store: each load carries its own trace id, so a cached copy would hand every visitor the same verdict
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(renderCaughtPage(traceId, tally, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/caught/verdict') {
+    const answer = answerVerdict(store, selfSiteId(), url.searchParams.get('trace'));
+    sendJson(res, answer.status, answer.body, { 'cache-control': 'no-store' });
+    return;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/caught/confess') {
+    const answer = answerConfession(store, confessionsFor(store.db), selfSiteId(), await readBody(req));
+    sendJson(res, answer.status, answer.body);
     return;
   }
 

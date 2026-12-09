@@ -1,3 +1,4 @@
+import { signedOperator } from './signedAgents.ts';
 import type { BehavioralSignals, ClassificationResult, IngestPayload } from './types.ts';
 
 interface BotSignature {
@@ -25,6 +26,26 @@ const BOT_SIGNATURES: BotSignature[] = [
     pattern: /Perplexity-User/i,
     actorType: 'ai_user_proxy',
     actorName: 'Perplexity-User',
+  },
+  {
+    pattern: /GrokBot|xAI-Grok|Grok-DeepSearch/i,
+    actorType: 'ai_user_proxy',
+    actorName: 'Grok',
+  },
+  {
+    pattern: /Meta-ExternalFetcher/i,
+    actorType: 'ai_user_proxy',
+    actorName: 'Meta-ExternalFetcher',
+  },
+  {
+    pattern: /MistralAI-User/i,
+    actorType: 'ai_user_proxy',
+    actorName: 'MistralAI-User',
+  },
+  {
+    pattern: /xAI-SearchBot/i,
+    actorType: 'ai_search_indexer',
+    actorName: 'xAI-SearchBot',
   },
   {
     pattern: /OAI-SearchBot/i,
@@ -163,6 +184,17 @@ export function classifyActor(payload: IngestPayload): ClassificationResult {
       actorName: clientName,
       confidence: 0.99,
       reasons,
+    };
+  }
+
+  // A signed request names its operator more reliably than any User-Agent, so it is checked first
+  const signer = payload.behavior?.signatureAgent;
+  if (signer) {
+    return {
+      actorType: 'browser_agent',
+      actorName: signedOperator(signer),
+      confidence: 0.9,
+      reasons: [`signature_agent:${signer}`],
     };
   }
 

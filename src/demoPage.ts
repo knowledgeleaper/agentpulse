@@ -90,6 +90,7 @@ ${tableView('Visitor kinds', ['Kind', 'Visits'], data.byActorType.map((r) => [ac
 <h2>Which agents</h2>
 ${agents.length ? rankedBars(agents, data.visits) : '<p class="muted">No agents in this range.</p>'}
 ${agents.length ? tableView('Agents', ['Agent', 'Visits'], data.namedAgents.map((a) => [`${a.actorName} (${actorLabel(a.actorType)})`, a.visits])) : ''}
+<p class="small"><a href="/agents">Compare how each agent behaves</a></p>
 </section>
 </div>
 

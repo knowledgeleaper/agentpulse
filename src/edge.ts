@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { IngestPayload } from './types.ts';
+import { signatureAgentHost } from './signedAgents.ts';
+import type { BehavioralSignals, IngestPayload } from './types.ts';
 
 export interface EdgeRequestContext {
   siteId?: string;
@@ -15,6 +16,8 @@ export interface EdgeRequestContext {
   htmlBodySample?: string;
   // The request's Sec-Fetch-Mode and Sec-Fetch-Dest; pass them to catch bots posing as browsers
   secFetch?: { mode?: string; dest?: string };
+  // The raw Signature-Agent header, sent by agents that sign requests with Web Bot Auth
+  signatureAgent?: string;
 }
 
 /**
@@ -32,6 +35,16 @@ export function detectEmptyShell(htmlBody?: string): boolean {
     .replace(/\s+/g, ' ')
     .trim();
   return textOnly.length < 120 && /id=["'](root|app|__next)["']/i.test(trimmed);
+}
+
+function edgeBehavior(emptyShell: boolean, ctx: EdgeRequestContext): BehavioralSignals | undefined {
+  const signer = signatureAgentHost(ctx.signatureAgent);
+  if (!emptyShell && !ctx.secFetch && !signer) return undefined;
+  return {
+    ...(emptyShell ? { emptyShell: true } : {}),
+    ...(ctx.secFetch ? { secFetch: { mode: ctx.secFetch.mode ?? null, dest: ctx.secFetch.dest ?? null } } : {}),
+    ...(signer ? { signatureAgent: signer } : {}),
+  };
 }
 
 /**
@@ -60,12 +73,7 @@ export function buildEdgeEvent(ctx: EdgeRequestContext): {
       statusCode: ctx.statusCode,
       bytesOut: ctx.bytesOut,
       durationMs: ctx.durationMs,
-      behavior: emptyShell || ctx.secFetch
-        ? {
-            ...(emptyShell ? { emptyShell: true } : {}),
-            ...(ctx.secFetch ? { secFetch: { mode: ctx.secFetch.mode ?? null, dest: ctx.secFetch.dest ?? null } } : {}),
-          }
-        : undefined,
+      behavior: edgeBehavior(emptyShell, ctx),
       props: { method: ctx.method },
     },
   };

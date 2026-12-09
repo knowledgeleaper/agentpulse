@@ -54,7 +54,7 @@ footer.site a { color: var(--ink-2); }
 `;
 
 function nav(current: string, links: PublicPageLinks): string {
-  const items: Array<[string, string]> = [['/demo', 'Live data'], ['/docs', 'Docs'], ['/llms.txt', 'llms.txt']];
+  const items: Array<[string, string]> = [['/demo', 'Live data'], ['/agents', 'Agents'], ['/caught', 'Bot test'], ['/docs', 'Docs'], ['/llms.txt', 'llms.txt']];
   if (links.repoUrl) items.push([links.repoUrl, 'Source']);
   items.push(['/login', 'Sign in']);
   return items

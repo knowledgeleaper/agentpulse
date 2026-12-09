@@ -7,6 +7,7 @@ import { classifyActor } from './classifier.ts';
 import { sourceTag } from './trafficSources.ts';
 import type {
   ActorType,
+  BehavioralSignals,
   GlobalRole,
   IngestPayload,
   SiteRecord,
@@ -487,11 +488,18 @@ export class AnalyticsStore {
 
       if (existing) {
         const existingProps = JSON.parse(existing.props_json || '{}') as Record<string, unknown>;
-        const mergedProps = { ...existingProps, ...enrichedProps };
+        const existingBehavior = existingProps.behavior as BehavioralSignals | undefined;
+        // A signed request already named its operator; the page script can't see that header, so it mustn't overrule it
+        const useJs = payload.surface === 'web_js' && !existingBehavior?.signatureAgent;
+        const mergedProps = {
+          ...existingProps,
+          ...enrichedProps,
+          ...(useJs ? {} : { classification_reasons: existingProps.classification_reasons }),
+          ...(existingBehavior || payload.behavior ? { behavior: { ...existingBehavior, ...payload.behavior } } : {}),
+        };
 
-        // Prefer JS behavioral classification if the arriving event is web_js
-        const nextActorType = payload.surface === 'web_js' ? classification.actorType : existing.actor_type;
-        const nextActorName = payload.surface === 'web_js' ? classification.actorName : existing.actor_name;
+        const nextActorType = useJs ? classification.actorType : existing.actor_type;
+        const nextActorName = useJs ? classification.actorName : existing.actor_name;
         const nextConfidence = Math.max(existing.confidence, classification.confidence);
         const nextSurface = payload.surface === 'web_js' ? 'web_js' : existing.surface;
 

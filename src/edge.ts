@@ -13,6 +13,8 @@ export interface EdgeRequestContext {
   bytesOut?: number;
   durationMs?: number;
   htmlBodySample?: string;
+  // The request's Sec-Fetch-Mode and Sec-Fetch-Dest; pass them to catch bots posing as browsers
+  secFetch?: { mode?: string; dest?: string };
 }
 
 /**
@@ -58,7 +60,12 @@ export function buildEdgeEvent(ctx: EdgeRequestContext): {
       statusCode: ctx.statusCode,
       bytesOut: ctx.bytesOut,
       durationMs: ctx.durationMs,
-      behavior: emptyShell ? { emptyShell: true } : undefined,
+      behavior: emptyShell || ctx.secFetch
+        ? {
+            ...(emptyShell ? { emptyShell: true } : {}),
+            ...(ctx.secFetch ? { secFetch: { mode: ctx.secFetch.mode ?? null, dest: ctx.secFetch.dest ?? null } } : {}),
+          }
+        : undefined,
       props: { method: ctx.method },
     },
   };

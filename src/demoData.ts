@@ -15,6 +15,7 @@ export interface DemoData {
   generatedAt: string;
   visits: number;
   people: number;
+  peopleConfirmed: number;
   agents: number;
   agentShare: number;
   byActorType: Array<{ actorType: string; visits: number }>;
@@ -52,12 +53,17 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
     .prepare(`SELECT actor_type AS actorType, COUNT(*) AS visits FROM events WHERE ${VISITS} GROUP BY actor_type ORDER BY visits DESC`)
     .all(siteId, cutoff) as Array<{ actorType: string; visits: number }>;
   const people = byActorType.find((r) => r.actorType === 'human')?.visits ?? 0;
+  const { confirmed } = db
+    .prepare(`SELECT COUNT(*) AS confirmed FROM events WHERE ${VISITS} AND actor_type = 'human' AND surface = 'web_js'`)
+    .get(siteId, cutoff) as { confirmed: number };
   const visits = byActorType.reduce((n, r) => n + r.visits, 0);
 
   const namedAgents = db
     .prepare(
-      `SELECT actor_name AS actorName, actor_type AS actorType, COUNT(*) AS visits FROM events
-       WHERE ${VISITS} AND actor_type != 'human' GROUP BY actor_name, actor_type ORDER BY visits DESC LIMIT 12`
+      // A client the classifier doesn't recognise names itself, so a public page groups those rather than print them
+      `SELECT CASE WHEN props_json LIKE '%unrecognized_non_browser%' THEN 'Unidentified clients' ELSE actor_name END AS actorName,
+              actor_type AS actorType, COUNT(*) AS visits FROM events
+       WHERE ${VISITS} AND actor_type != 'human' GROUP BY 1, 2 ORDER BY visits DESC LIMIT 12`
     )
     .all(siteId, cutoff) as DemoData['namedAgents'];
 
@@ -102,6 +108,7 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
     generatedAt: new Date(now).toISOString(),
     visits,
     people,
+    peopleConfirmed: confirmed,
     agents: visits - people,
     agentShare: visits ? (visits - people) / visits : 0,
     byActorType,

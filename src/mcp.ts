@@ -1,10 +1,11 @@
 import { createInterface } from 'node:readline';
 import type { AnalyticsStore } from './db.ts';
 import { buildOverviewReport, querySemanticMetric, SEMANTIC_METRICS } from './metrics.ts';
+import { fullAccess, type McpScope } from './mcpScope.ts';
 import { listSessionJourneys } from './sessionJourneys.ts';
 import type { IngestPayload } from './types.ts';
 
-interface JsonRpcRequest {
+export interface JsonRpcRequest {
   jsonrpc: '2.0';
   id?: string | number | null;
   method: string;
@@ -24,12 +25,12 @@ const MCP_TOOLS = [
   },
   {
     name: 'query_metric',
-    description: 'Query a semantic metric (actor_breakdown, ai_fetch_error_rate, mcp_tool_success_rate, human_conversion_rate).',
+    description: `Query a semantic metric: ${Object.keys(SEMANTIC_METRICS).join(', ')}. Call list_metrics for what each one returns.`,
     inputSchema: {
       type: 'object',
       properties: {
         metric: { type: 'string' },
-        siteId: { type: 'string', default: 'default' },
+        siteId: { type: 'string', description: 'From list_sites; optional when you can read only one site' },
         windowHours: { type: 'number', default: 24 },
       },
       required: ['metric'],
@@ -41,7 +42,7 @@ const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        siteId: { type: 'string', default: 'default' },
+        siteId: { type: 'string', description: 'From list_sites; optional when you can read only one site' },
         windowHours: { type: 'number', default: 24 },
       },
     },
@@ -52,7 +53,7 @@ const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        siteId: { type: 'string', default: 'default' },
+        siteId: { type: 'string', description: 'From list_sites; optional when you can read only one site' },
         windowHours: { type: 'number', default: 24 },
       },
     },
@@ -63,7 +64,7 @@ const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        siteId: { type: 'string', default: 'default' },
+        siteId: { type: 'string', description: 'From list_sites; optional when you can read only one site' },
         limit: { type: 'number', default: 20 },
       },
     },
@@ -74,17 +75,20 @@ const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        siteId: { type: 'string', default: 'default' },
+        siteId: { type: 'string', description: 'From list_sites; optional when you can read only one site' },
         limit: { type: 'number', default: 25 },
       },
     },
   },
 ];
 
-/**
- * Handles a single JSON-RPC 2.0 MCP message against an AnalyticsStore.
- */
-export function handleMcpRequest(store: AnalyticsStore, req: JsonRpcRequest): Record<string, unknown> | null {
+const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+
+export function handleMcpRequest(
+  store: AnalyticsStore,
+  req: JsonRpcRequest,
+  scope: McpScope = fullAccess(store)
+): Record<string, unknown> | null {
   if (req.method === 'notifications/initialized') {
     return null;
   }
@@ -94,7 +98,7 @@ export function handleMcpRequest(store: AnalyticsStore, req: JsonRpcRequest): Re
       jsonrpc: '2.0',
       id: req.id ?? null,
       result: {
-        protocolVersion: '2024-11-05',
+        protocolVersion: PROTOCOL_VERSIONS.includes(String(req.params?.protocolVersion)) ? req.params?.protocolVersion : PROTOCOL_VERSIONS[0],
         capabilities: { tools: {} },
         serverInfo: { name: 'agentpulse-mcp', version: '0.1.0' },
       },
@@ -113,13 +117,14 @@ export function handleMcpRequest(store: AnalyticsStore, req: JsonRpcRequest): Re
     const params = req.params ?? {};
     const toolName = String(params.name ?? '');
     const args = (params.arguments ?? {}) as Record<string, unknown>;
-    const siteId = typeof args.siteId === 'string' ? args.siteId : 'default';
+    const siteId = typeof args.siteId === 'string' && args.siteId ? args.siteId : scope.defaultSiteId();
     const windowHours = typeof args.windowHours === 'number' ? args.windowHours : 24;
 
     try {
       let data: unknown;
+      if (toolName !== 'list_sites' && toolName !== 'list_metrics') scope.assertReadable(siteId);
       if (toolName === 'list_sites') {
-        data = store.listSites();
+        data = scope.sites();
       } else if (toolName === 'list_metrics') {
         data = Object.values(SEMANTIC_METRICS).map((m) => ({ name: m.name, description: m.description }));
       } else if (toolName === 'query_metric') {

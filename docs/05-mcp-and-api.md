@@ -33,7 +33,16 @@ flowchart LR
 
 ## Querying AgentPulse from Claude Code or Cursor
 
-Start the stdio MCP server against your SQLite database:
+**Hosted (or any running server):** connect to the remote MCP endpoint over Streamable HTTP, using the API token for your site:
+
+```bash
+claude mcp add --transport http agentpulse https://useagentpulse.com/mcp \
+  --header "Authorization: Bearer $AGENTPULSE_TOKEN"
+```
+
+For Cursor or Claude Desktop, add a server with URL `https://useagentpulse.com/mcp` and the same `Authorization` header. A token only sees the sites it belongs to; if it has one site, tools don't need a `siteId`. A self-hosted server serves the same endpoint at `/mcp`.
+
+**Self-hosted, local:** start the stdio MCP server against your SQLite database:
 
 ```bash
 AGENTPULSE_DB=/data/agentpulse.sqlite npm run mcp

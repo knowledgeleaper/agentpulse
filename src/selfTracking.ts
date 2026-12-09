@@ -49,6 +49,7 @@ export function recordOwnRequest(store: AnalyticsStore, req: IncomingMessage, pa
       userAgent: header(req, 'user-agent'),
       ip: clientIp(req),
       referrer: externalReferrer(req),
+      secFetch: { mode: header(req, 'sec-fetch-mode'), dest: header(req, 'sec-fetch-dest') },
       acceptHeader: header(req, 'accept'),
       statusCode,
     });

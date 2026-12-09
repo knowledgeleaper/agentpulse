@@ -57,6 +57,10 @@ ${liveLine(opts.week)}
 
 <h2>Asking it questions</h2>
 <p>There's a dashboard, a JSON API, and an MCP server, so you can ask Claude or Cursor things like "how much of last week's /docs traffic was AI assistants?" The answers come from fixed, versioned metric definitions rather than SQL written on the fly.</p>
+<p>Hosted sites connect to the MCP server by URL:</p>
+<pre><code>claude mcp add --transport http agentpulse ${u}/mcp \\
+  --header "Authorization: Bearer $TOKEN"</code></pre>
+<p>Or use the JSON API directly:</p>
 <pre><code>curl "${u}/api/metric/actor_breakdown?siteId=my-site&amp;windowHours=168" \\
   -H "Authorization: Bearer $TOKEN"</code></pre>
 

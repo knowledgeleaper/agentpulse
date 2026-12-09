@@ -9,7 +9,7 @@ export const ACTOR_LABELS: Record<string, { label: string; detail: string }> = {
   ai_trainer: { label: 'AI training crawlers', detail: 'e.g. GPTBot, ClaudeBot, CCBot' },
   browser_agent: { label: 'Browser agents', detail: 'Headless or automated browsers' },
   mcp_client: { label: 'MCP clients', detail: 'Tool calls from agents' },
-  generic_bot: { label: 'Other bots', detail: 'Search crawlers, scripts, uptime checks' },
+  generic_bot: { label: 'Other bots', detail: 'Crawlers, scripts, link previews, programs posing as browsers' },
   spoofed_or_scraper: { label: 'Impostors', detail: 'Claims to be an AI fetcher, wrong network' },
 };
 
@@ -30,6 +30,7 @@ const PAGE_STYLES = `
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem 2rem; margin: 2rem 0 0; padding: 1.25rem 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .stats div span { display: block; color: var(--ink-2); font-size: .85rem; }
 .stats div strong { font-size: 1.5rem; font-weight: 600; }
+.stats div small { display: block; color: var(--ink-2); font-size: .8rem; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
 @media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
 `;
@@ -66,12 +67,11 @@ export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags:
 <p class="lede">This is AgentPulse measuring its own site, live. Every request to the pages, docs, <code>llms.txt</code> and the OpenAPI spec is recorded at the server, so the AI fetchers that never run JavaScript are counted too.</p>
 ${rangePicker(data.range)}
 <p class="hero">${share}%</p>
-<p class="muted">of ${formatCount(data.visits)} visits in the ${range.label.toLowerCase()} came from agents and bots rather than people.</p>
+<p class="muted">of ${formatCount(data.visits)} visits in the ${range.label.toLowerCase()} came from agents and bots rather than people. That's a floor: anything that looks like a browser counts as a person unless it gives itself away.</p>
 <div class="stats">
-  <div><span>People</span><strong>${formatCount(data.people)}</strong></div>
+  <div><span>People</span><strong>${formatCount(data.people)}</strong><small>${formatCount(data.peopleConfirmed)} ran the page script</small></div>
   <div><span>Agents and bots</span><strong>${formatCount(data.agents)}</strong></div>
   <div><span>People's sessions</span><strong>${formatCount(data.humanSessions.sessions)}</strong></div>
-  <div><span>Pages per session</span><strong>${data.humanSessions.pagesPerSession}</strong></div>
   <div><span>Average session</span><strong>${duration(data.humanSessions.avgDurationSec)}</strong></div>
 </div>
 

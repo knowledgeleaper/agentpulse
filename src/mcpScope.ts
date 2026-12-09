@@ -1,0 +1,40 @@
+import type { AnalyticsStore } from './db.ts';
+import { isLapsed } from './plans.ts';
+import type { SiteRecord, UserRecord } from './types.ts';
+
+export interface McpScope {
+  sites(): SiteRecord[];
+  defaultSiteId(): string;
+  // Throws with a message the calling agent can act on
+  assertReadable(siteId: string): void;
+}
+
+export const fullAccess = (store: AnalyticsStore): McpScope => ({
+  sites: () => store.listSites(),
+  defaultSiteId: () => 'default',
+  assertReadable: () => {},
+});
+
+export function userAccess(store: AnalyticsStore, user: UserRecord, publicUrl: string): McpScope {
+  const sites = () => store.listSitesForUser(user);
+  return {
+    sites,
+    defaultSiteId: () => {
+      const own = sites();
+      return own.length === 1 ? own[0].siteId : 'default';
+    },
+    assertReadable: (siteId) => {
+      if (!store.canAccessSite(user, siteId, 'viewer')) {
+        throw new Error(`No access to site '${siteId}'. Call list_sites to see the sites this token can read.`);
+      }
+      if (user.role === 'owner') return;
+      const plan = store.getSubscription(siteId);
+      if (plan && isLapsed(plan.paidUntil)) {
+        throw new Error(
+          `Site '${siteId}''s plan lapsed on ${plan.paidUntil}; events are still being collected. ` +
+            `Renew with x402 at POST ${publicUrl}/api/sites/${siteId}/renew, then call this tool again.`
+        );
+      }
+    },
+  };
+}

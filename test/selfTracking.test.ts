@@ -63,7 +63,7 @@ test('the demo page shows the share of visits from agents and bots, with every c
       await call(store, 'GET', '/llms.txt', undefined, { 'user-agent': ua });
     }
     // A person clicking the llms.txt link in a browser is a person
-    await call(store, 'GET', '/llms.txt', undefined, { 'user-agent': 'Mozilla/5.0 Chrome/130.0', accept: 'text/html,application/xhtml+xml' });
+    await call(store, 'GET', '/llms.txt', undefined, { 'user-agent': 'Mozilla/5.0 Chrome/130.0', accept: 'text/html,application/xhtml+xml', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' });
     clearDemoCache();
     const demo = await call(store, 'GET', '/demo?range=24h', undefined, { authorization: 'Bearer operator' });
     assert.equal(demo.status, 200);

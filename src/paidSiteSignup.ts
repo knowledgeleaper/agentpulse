@@ -84,6 +84,7 @@ export async function paidSiteSignup(ctx: PaidContext, rawBody: string, paymentH
     site,
     token,
     plan: { id: plan.id, paidUntil, renew: `${ctx.publicUrl}/api/sites/${site.siteId}/renew` },
+    mcp: { url: `${ctx.publicUrl}/mcp`, transport: 'streamable-http', header: `Authorization: Bearer ${token}` },
     tracker: `<script src="${ctx.publicUrl}/tracker.js" data-site="${site.siteId}" data-endpoint="${ctx.publicUrl}/api/ingest" defer></script>`,
     payment: { payer: outcome.receipt.payer, usd: plan.usd, transaction: outcome.receipt.transaction || null, settlement: outcome.receipt.settlement },
   }, outcome.headers);

@@ -99,7 +99,11 @@ const { traceId, payload } = buildEdgeEvent({
   ip: req.headers.get('cf-connecting-ip') ?? undefined,
   statusCode: 200,
   htmlBodySample: html,
+  // Lets AgentPulse spot programs that send a browser user agent but not the headers real browsers send
+  secFetch: { mode: req.headers.get('sec-fetch-mode') ?? undefined, dest: req.headers.get('sec-fetch-dest') ?? undefined },
 });
 
 // Inject <meta name="agentpulse-trace" content="${traceId}"> into <head>
 ```
+
+Passing `secFetch` is recommended. Every current browser sends `Sec-Fetch-Mode` and `Sec-Fetch-Dest`; a request with a browser user agent and neither is counted as a bot (`Browser-Impersonator`) instead of a person. Very old browsers (Safari before 16.4) don't send them and would be miscounted the same way.

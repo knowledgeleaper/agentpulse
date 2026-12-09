@@ -11,6 +11,8 @@ import { demoData, parseRange } from './demoData.ts';
 import { renderDemoPage } from './demoPage.ts';
 import { renderLandingPage } from './landingPage.ts';
 import { llmsTxt } from './llmsTxt.ts';
+import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
+import { userAccess } from './mcpScope.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
 import { openapi } from './openapi.ts';
@@ -22,7 +24,7 @@ import { planGate, renewSite } from './siteRenewal.ts';
 import { selling, x402ConfigFromEnv } from './x402.ts';
 import type { AuthContext, GlobalRole, IngestPayload, SiteRole, UpsertSiteInput, UserRecord } from './types.ts';
 
-const CORS_ALLOW_HEADERS = 'content-type, x-ingest-key, authorization, payment-signature, x-payment';
+const CORS_ALLOW_HEADERS = 'content-type, x-ingest-key, authorization, payment-signature, x-payment, mcp-session-id, mcp-protocol-version';
 const CORS_EXPOSE_HEADERS = 'payment-required, payment-response, extension-responses';
 
 const ingestRateLimit = IngestRateLimit.fromEnv();
@@ -496,6 +498,18 @@ export async function handleAnalyticsRequest(
   }
 
   const auth = authenticateRequest(store, req);
+
+  if (pathname === '/mcp') {
+    const ctx = paidContext(store);
+    const reply: McpHttpReply = req.method !== 'POST'
+      ? MCP_METHOD_NOT_ALLOWED
+      : !auth
+        ? mcpUnauthorized(ctx.publicUrl)
+        : answerMcpPost(store, userAccess(store, auth.user, ctx.publicUrl), await readBody(req));
+    res.writeHead(reply.status, { 'access-control-allow-origin': '*', 'access-control-expose-headers': CORS_EXPOSE_HEADERS, ...reply.headers });
+    res.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
+    return;
+  }
 
   if (req.method === 'GET' && (pathname === '/docs' || pathname.startsWith('/docs/'))) {
     const slug = pathname === '/docs' || pathname === '/docs/' ? undefined : decodeURIComponent(pathname.slice('/docs/'.length));

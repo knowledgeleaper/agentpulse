@@ -18,6 +18,8 @@ export interface BehavioralSignals {
   dwellMs?: number;
   viewportMissing?: boolean;
   emptyShell?: boolean; // true if edge detected JS-only root with minimal text
+  // Set only when the edge saw the request headers; null means the browser-sent Sec-Fetch-* header was absent
+  secFetch?: { mode: string | null; dest: string | null };
 }
 
 export interface IngestPayload {

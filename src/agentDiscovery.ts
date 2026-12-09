@@ -39,6 +39,7 @@ export function agentsJson(ctx: DiscoveryContext) {
     agentsJson: '0.1.0',
     info: { title: 'AgentPulse', version: '0.1.0', description: SITE_SIGNUP_DESCRIPTION },
     sources: [{ id: 'agentpulse', path: `${ctx.publicUrl}/openapi.json`, description: 'The API, with x402 payment on site creation and renewal' }],
+    mcp: { url: `${ctx.publicUrl}/mcp`, transport: 'streamable-http', auth: 'Bearer token from POST /api/sites' },
     overrides: [],
     flows: [
       flow('buy_site', `Buy an analytics site ($${ctx.plans.weekly.usd}/week, $${ctx.plans.monthly.usd}/month or $${ctx.plans.annual.usd}/year)`,

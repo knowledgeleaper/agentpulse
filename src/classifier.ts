@@ -62,7 +62,32 @@ const BOT_SIGNATURES: BotSignature[] = [
     actorName: 'SearchCrawler',
   },
   {
-    pattern: /curl\/|python-requests|httpx|node-fetch|Go-http-client|wget/i,
+    pattern: /facebookexternalhit|Slackbot|Twitterbot|Discordbot|TelegramBot|WhatsApp|LinkedInBot|redditbot|Embedly|Iframely|SkypeUriPreview|Mastodon|Bluesky|Cardyb|vkShare|Pinterestbot/i,
+    actorType: 'generic_bot',
+    actorName: 'Link-Preview',
+  },
+  {
+    pattern: /Feedly|NewsBlur|Inoreader|Feedbin|FreshRSS|Miniflux|Tiny Tiny RSS|NetNewsWire|Reeder/i,
+    actorType: 'generic_bot',
+    actorName: 'Feed-Reader',
+  },
+  {
+    pattern: /UptimeRobot|Pingdom|StatusCake|BetterStack|Better Uptime|Site24x7|updown\.io|Uptime-Kuma/i,
+    actorType: 'generic_bot',
+    actorName: 'Uptime-Monitor',
+  },
+  {
+    pattern: /ia_archiver|archive\.org_bot|Wayback|ArchiveTeam/i,
+    actorType: 'generic_bot',
+    actorName: 'Archiver',
+  },
+  {
+    pattern: /AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|YandexBot|Baiduspider|SeznamBot|DataForSeoBot|BLEXBot|serpstatbot/i,
+    actorType: 'generic_bot',
+    actorName: 'SEO-Crawler',
+  },
+  {
+    pattern: /curl\/|python-requests|httpx|node-fetch|Go-http-client|wget|axios|okhttp|aiohttp|undici|libwww-perl|Apache-HttpClient|Java\/|Ruby|GuzzleHttp|Dart\//i,
     actorType: 'generic_bot',
     actorName: 'CLI-HTTP-Client',
   },
@@ -76,6 +101,12 @@ function isPrivateOrLocalIp(ip: string): boolean {
     ip.startsWith('192.168.') ||
     ip.startsWith('172.16.')
   );
+}
+
+// Names an unrecognised client by its user agent's first product token, e.g. "Go-http-client/2.0" -> "Go-http-client"
+export function clientToken(ua: string): string {
+  const token = ua.trim().split(/[\s/;(]/)[0]?.replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);
+  return token || 'No-User-Agent';
 }
 
 function detectBrowserName(ua: string): string {
@@ -208,6 +239,13 @@ export function classifyActor(payload: IngestPayload): ClassificationResult {
     };
   }
 
+  // Real browsers have sent Sec-Fetch-* on every request since 2023; a browser UA without them is a program posing as one
+  const secFetch = payload.behavior?.secFetch;
+  if (payload.surface === 'http_edge' && ua.includes('Mozilla/') && secFetch && !secFetch.mode) {
+    reasons.push('browser_ua_without_fetch_metadata');
+    return { actorType: 'generic_bot', actorName: 'Browser-Impersonator', confidence: 0.8, reasons };
+  }
+
   // 6. Plain HTTP edge hit with standard browser UA (could be pre-JS hydration or non-JS scraper)
   if (ua.includes('Mozilla/')) {
     reasons.push('http_browser_ua_pending_js');
@@ -222,7 +260,7 @@ export function classifyActor(payload: IngestPayload): ClassificationResult {
   reasons.push('unrecognized_non_browser');
   return {
     actorType: 'generic_bot',
-    actorName: 'Unknown-HTTP-Client',
+    actorName: clientToken(ua),
     confidence: 0.7,
     reasons,
   };

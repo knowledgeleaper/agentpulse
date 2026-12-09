@@ -4,3 +4,8 @@ data
 node_modules
 test
 *.sqlite*
+._*
+**/._*
+.DS_Store
+test-*.js
+test-*.cjs

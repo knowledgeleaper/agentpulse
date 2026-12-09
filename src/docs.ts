@@ -68,7 +68,7 @@ function parseFrontmatter(raw: string, fallbackSlug: string): {
 }
 
 export function loadDocPages(): DocPage[] {
-  const files = readdirSync(docsDirPath).filter((f) => f.endsWith('.md')).sort();
+  const files = readdirSync(docsDirPath).filter((f) => f.endsWith('.md') && !f.startsWith('.')).sort();
   const pages: DocPage[] = files.map((file) => {
     const raw = readFileSync(`${docsDirPath}/${file}`, 'utf8');
     const fallbackSlug = file.replace(/^\d+-/, '').replace(/\.md$/, '');

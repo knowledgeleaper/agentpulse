@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { getBearerToken, getSessionCookieToken } from './auth.ts';
 import type { AnalyticsStore } from './db.ts';
 import { buildEdgeEvent } from './edge.ts';
+import { sourceTag } from './trafficSources.ts';
 
 // AgentPulse measures its own public site. Only content requests are recorded: the beacons the tracker sends
 // (/api/ingest), the tracker itself, the API, health checks and the operator's own visits are not, so measuring
@@ -27,6 +28,16 @@ const header = (req: IncomingMessage, name: string) => {
   return Array.isArray(value) ? value[0] : value;
 };
 
+function externalReferrer(req: IncomingMessage): string | undefined {
+  const referrer = header(req, 'referer');
+  if (!referrer) return undefined;
+  try {
+    return new URL(referrer).host === header(req, 'host') ? undefined : referrer;
+  } catch {
+    return undefined;
+  }
+}
+
 // Returns the traceId to put in the page so the browser pageview merges with this edge record, or undefined if not recorded
 export function recordOwnRequest(store: AnalyticsStore, req: IncomingMessage, path: string, statusCode: number): string | undefined {
   if (req.method !== 'GET' || !isTrackedPath(path) || isOperator(req)) return undefined;
@@ -37,11 +48,12 @@ export function recordOwnRequest(store: AnalyticsStore, req: IncomingMessage, pa
       path,
       userAgent: header(req, 'user-agent'),
       ip: clientIp(req),
-      referrer: header(req, 'referer'),
+      referrer: externalReferrer(req),
       acceptHeader: header(req, 'accept'),
       statusCode,
     });
-    store.ingest(payload);
+    const tag = sourceTag(req.url);
+    store.ingest(tag ? { ...payload, props: { ...payload.props, source_tag: tag } } : payload);
     return traceId;
   } catch (err) {
     console.error(JSON.stringify({ self_tracking_failed: err instanceof Error ? err.message : String(err) }));

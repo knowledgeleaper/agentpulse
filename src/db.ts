@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { generateApiToken, generateSessionToken, hashPassword, hashToken, verifyPassword } from './auth.ts';
 import { classifyActor } from './classifier.ts';
+import { sourceTag } from './trafficSources.ts';
 import type {
   ActorType,
   GlobalRole,
@@ -475,6 +476,8 @@ export class AnalyticsStore {
     if (payload.mcpToolName) enrichedProps.mcp_tool = payload.mcpToolName;
     if (typeof payload.mcpSuccess === 'boolean') enrichedProps.mcp_success = payload.mcpSuccess;
     if (payload.mcpClientVersion) enrichedProps.mcp_client_version = payload.mcpClientVersion;
+    const tag = sourceTag(payload.path);
+    if (tag) enrichedProps.source_tag = tag;
 
     // Attempt trace-based deduplication merge for pageviews arriving from both Edge and Browser JS
     if (traceId) {
@@ -498,6 +501,7 @@ export class AnalyticsStore {
               actor_type = ?,
               actor_name = ?,
               surface = ?,
+              session_id = COALESCE(session_id, ?),
               referrer = COALESCE(?, referrer),
               status_code = COALESCE(status_code, ?),
               bytes_out = COALESCE(bytes_out, ?),
@@ -511,6 +515,7 @@ export class AnalyticsStore {
             nextActorType,
             nextActorName,
             nextSurface,
+            payload.sessionId ?? null,
             payload.referrer ?? null,
             payload.statusCode ?? null,
             payload.bytesOut ?? null,

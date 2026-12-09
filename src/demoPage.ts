@@ -93,6 +93,12 @@ ${agents.length ? tableView('Agents', ['Agent', 'Visits'], data.namedAgents.map(
 </section>
 </div>
 
+<h2>Where visits came from</h2>
+<table><thead><tr><th>Source</th><th class="num">Agents and bots</th><th class="num">People</th></tr></thead><tbody>
+${data.sources.map((s) => `<tr><td>${escapeHtml(s.source)}</td><td class="num">${formatCount(s.agents)}</td><td class="num">${formatCount(s.people)}</td></tr>`).join('')}
+</tbody></table>
+<p class="small muted">From the referring site, or a <code>?ref=</code> or <code>utm_source</code> tag on the link. Lesser-known sites are grouped, since referrers are easy to fake.</p>
+
 <h2>Most-read pages</h2>
 <table><thead><tr><th>Page</th><th class="num">Agents and bots</th><th class="num">People</th></tr></thead><tbody>
 ${data.topPages.map((p) => `<tr><td><code>${escapeHtml(p.path)}</code></td><td class="num">${formatCount(p.agents)}</td><td class="num">${formatCount(p.people)}</td></tr>`).join('')}

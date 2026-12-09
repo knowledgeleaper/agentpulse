@@ -1,5 +1,6 @@
 import type { AnalyticsStore } from './db.ts';
 import { buildOverviewReport } from './metrics.ts';
+import { arrivalsBySource, type SourceRow } from './trafficSources.ts';
 
 export type DemoRange = '24h' | '7d' | '30d';
 
@@ -20,6 +21,7 @@ export interface DemoData {
   namedAgents: Array<{ actorName: string; actorType: string; visits: number }>;
   timeline: Array<{ bucket: string; people: number; agents: number }>;
   topPages: Array<{ path: string; people: number; agents: number }>;
+  sources: SourceRow[];
   humanSessions: { sessions: number; pagesPerSession: number; avgDurationSec: number };
   readinessIssues: Array<{ path: string; issue: string; count: number }>;
 }
@@ -75,10 +77,12 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
 
   const topPages = db
     .prepare(
-      `SELECT path, SUM(actor_type = 'human') AS people, SUM(actor_type != 'human') AS agents FROM events
-       WHERE ${VISITS} GROUP BY path ORDER BY people + agents DESC LIMIT 10`
+      `SELECT CASE WHEN instr(path, '?') > 0 THEN substr(path, 1, instr(path, '?') - 1) ELSE path END AS page,
+              SUM(actor_type = 'human') AS people, SUM(actor_type != 'human') AS agents FROM events
+       WHERE ${VISITS} GROUP BY page ORDER BY people + agents DESC LIMIT 10`
     )
-    .all(siteId, cutoff) as DemoData['topPages'];
+    .all(siteId, cutoff)
+    .map((r) => ({ path: String(r.page), people: Number(r.people), agents: Number(r.agents) }));
 
   const session = db
     .prepare(
@@ -104,6 +108,7 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
     namedAgents,
     timeline,
     topPages,
+    sources: arrivalsBySource(store, siteId, cutoff, true).slice(0, 10),
     humanSessions: {
       sessions: session.sessions,
       pagesPerSession: Number((session.pages ?? 0).toFixed(1)),

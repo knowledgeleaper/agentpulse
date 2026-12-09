@@ -63,6 +63,15 @@
     return Number((angleChanges / (points.length - 2)).toFixed(2));
   }
 
+  // Moving between pages of the same site isn't where a visit came from
+  function externalReferrer() {
+    try {
+      return document.referrer && new URL(document.referrer).host !== location.host ? document.referrer : undefined;
+    } catch (e) {
+      return undefined;
+    }
+  }
+
   function send(eventName, extraProps) {
     var payload = {
       siteId: siteId,
@@ -71,7 +80,7 @@
       surface: 'web_js',
       eventName: eventName,
       path: currentPath,
-      referrer: document.referrer || undefined,
+      referrer: externalReferrer(),
       durationMs: Date.now() - startTime,
       behavior: {
         webdriver: Boolean(navigator.webdriver),

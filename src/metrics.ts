@@ -1,5 +1,6 @@
 import type { AnalyticsStore } from './db.ts';
 import { sessionSummary } from './sessionSummary.ts';
+import { trafficSources } from './trafficSources.ts';
 import type { ActorType } from './types.ts';
 
 export interface OverviewReport {
@@ -120,6 +121,7 @@ export const SEMANTIC_METRICS: Record<string, SemanticMetricDefinition> = {
     },
   },
   session_summary: sessionSummary,
+  traffic_sources: trafficSources,
 };
 
 export function querySemanticMetric(

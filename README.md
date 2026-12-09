@@ -53,4 +53,4 @@ docker compose up -d --build
 
 ## License & Donations
 
-AgentPulse is released under the **MIT License** (see [LICENSE](./LICENSE)). You are free to use, modify, self-host, or build commercial products on it, and the project can accept donations/sponsorships via platforms configured in [`.github/FUNDING.yml`](./.github/FUNDING.yml).
+AgentPulse is released under the **MIT License** (see [LICENSE](./LICENSE)). You are free to use, modify, self-host, or build commercial products on it, and you can support it through [GitHub Sponsors](https://github.com/sponsors/knowledgeleaper) or a hosted plan at [useagentpulse.com](https://useagentpulse.com).

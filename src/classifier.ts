@@ -1,0 +1,229 @@
+import type { BehavioralSignals, ClassificationResult, IngestPayload } from './types.ts';
+
+interface BotSignature {
+  pattern: RegExp;
+  actorType: ClassificationResult['actorType'];
+  actorName: string;
+  verifiedIpPrefixes?: string[];
+}
+
+// Well-known AI user-proxies, search indexers, training crawlers, and generic bots.
+// Verified IP prefixes can be extended via config or ASN feeds in production.
+const BOT_SIGNATURES: BotSignature[] = [
+  {
+    pattern: /ChatGPT-User/i,
+    actorType: 'ai_user_proxy',
+    actorName: 'ChatGPT-User',
+    verifiedIpPrefixes: ['23.98.142.', '40.84.180.', '172.182.'],
+  },
+  {
+    pattern: /Claude-User/i,
+    actorType: 'ai_user_proxy',
+    actorName: 'Claude-User',
+  },
+  {
+    pattern: /Perplexity-User/i,
+    actorType: 'ai_user_proxy',
+    actorName: 'Perplexity-User',
+  },
+  {
+    pattern: /OAI-SearchBot/i,
+    actorType: 'ai_search_indexer',
+    actorName: 'OAI-SearchBot',
+  },
+  {
+    pattern: /PerplexityBot/i,
+    actorType: 'ai_search_indexer',
+    actorName: 'PerplexityBot',
+  },
+  {
+    pattern: /Claude-SearchBot/i,
+    actorType: 'ai_search_indexer',
+    actorName: 'Claude-SearchBot',
+  },
+  {
+    pattern: /GPTBot/i,
+    actorType: 'ai_trainer',
+    actorName: 'GPTBot',
+  },
+  {
+    pattern: /ClaudeBot|anthropic-ai/i,
+    actorType: 'ai_trainer',
+    actorName: 'ClaudeBot',
+  },
+  {
+    pattern: /Google-Extended|CCBot|Bytespider|Meta-ExternalAgent/i,
+    actorType: 'ai_trainer',
+    actorName: 'AI-Trainer-Crawler',
+  },
+  {
+    pattern: /Googlebot|Bingbot|Applebot|DuckDuckBot/i,
+    actorType: 'generic_bot',
+    actorName: 'SearchCrawler',
+  },
+  {
+    pattern: /curl\/|python-requests|httpx|node-fetch|Go-http-client|wget/i,
+    actorType: 'generic_bot',
+    actorName: 'CLI-HTTP-Client',
+  },
+];
+
+function isPrivateOrLocalIp(ip: string): boolean {
+  return (
+    ip === '127.0.0.1' ||
+    ip === '::1' ||
+    ip.startsWith('10.') ||
+    ip.startsWith('192.168.') ||
+    ip.startsWith('172.16.')
+  );
+}
+
+function detectBrowserName(ua: string): string {
+  if (/Edg\//i.test(ua)) return 'Edge';
+  if (/Firefox\//i.test(ua)) return 'Firefox';
+  if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) return 'Chrome';
+  if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) return 'Safari';
+  return 'Browser';
+}
+
+function scoreBrowserAgentSignals(ua: string, behavior?: BehavioralSignals): {
+  isAgent: boolean;
+  reasons: string[];
+} {
+  const reasons: string[] = [];
+  let score = 0;
+
+  if (/HeadlessChrome|Playwright|Puppeteer|Selenium/i.test(ua)) {
+    score += 3;
+    reasons.push('headless_ua');
+  }
+  if (behavior?.webdriver) {
+    score += 3;
+    reasons.push('navigator_webdriver');
+  }
+  if (behavior?.headless) {
+    score += 2;
+    reasons.push('headless_signal');
+  }
+  if (behavior?.viewportMissing) {
+    score += 1;
+    reasons.push('missing_viewport');
+  }
+  if (typeof behavior?.pointerEntropy === 'number' && behavior.pointerEntropy < 0.08) {
+    score += 2;
+    reasons.push('low_pointer_entropy');
+  }
+
+  return { isAgent: score >= 2, reasons };
+}
+
+/**
+ * Classifies an incoming event into a unified actor taxonomy across HTTP, JS, and MCP surfaces.
+ */
+export function classifyActor(payload: IngestPayload): ClassificationResult {
+  const reasons: string[] = [];
+
+  // 1. Direct MCP telemetry surface
+  if (payload.surface === 'mcp_tool') {
+    const clientName = payload.mcpClientName?.trim() || 'MCP-Client';
+    reasons.push('mcp_handshake');
+    return {
+      actorType: 'mcp_client',
+      actorName: clientName,
+      confidence: 0.99,
+      reasons,
+    };
+  }
+
+  const ua = payload.userAgent ?? '';
+  const ip = payload.ip ?? '';
+
+  // 2. Match known AI / crawler User-Agent signatures
+  for (const sig of BOT_SIGNATURES) {
+    if (sig.pattern.test(ua)) {
+      reasons.push(`ua:${sig.actorName}`);
+
+      // Basic IP prefix verification when configured (skip check for local dev traffic)
+      if (sig.verifiedIpPrefixes && ip && !isPrivateOrLocalIp(ip)) {
+        const prefixMatch = sig.verifiedIpPrefixes.some((prefix) => ip.startsWith(prefix));
+        if (!prefixMatch) {
+          reasons.push('ip_prefix_mismatch');
+          return {
+            actorType: 'spoofed_or_scraper',
+            actorName: `Spoofed-${sig.actorName}`,
+            confidence: 0.85,
+            reasons,
+          };
+        }
+        reasons.push('ip_prefix_verified');
+      }
+
+      return {
+        actorType: sig.actorType,
+        actorName: sig.actorName,
+        confidence: 0.95,
+        reasons,
+      };
+    }
+  }
+
+  // 3. Check for browser-use / computer-use agents executing JS
+  const agentCheck = scoreBrowserAgentSignals(ua, payload.behavior);
+  if (agentCheck.isAgent) {
+    return {
+      actorType: 'browser_agent',
+      actorName: `BrowserAgent(${detectBrowserName(ua)})`,
+      confidence: 0.88,
+      reasons: agentCheck.reasons,
+    };
+  }
+
+  // 4. Edge-only requests asking specifically for agent formats (e.g. /llms.txt or text/markdown)
+  const path = payload.path ?? '';
+  const accept = payload.acceptHeader ?? '';
+  // A regular browser asking for HTML is a person opening the file, not an agent reading it
+  const browserReadingIt = ua.includes('Mozilla/') && accept.includes('text/html');
+  if (
+    payload.surface === 'http_edge' &&
+    !browserReadingIt &&
+    (path === '/llms.txt' || path === '/llms-full.txt' || path.endsWith('.md') || accept.includes('text/markdown'))
+  ) {
+    reasons.push('agent_readable_surface');
+    return {
+      actorType: 'ai_user_proxy',
+      actorName: 'Unidentified-Agent-Fetcher',
+      confidence: 0.78,
+      reasons,
+    };
+  }
+
+  // 5. Default browser human
+  if (payload.surface === 'web_js') {
+    reasons.push('js_executed_no_automation_flags');
+    return {
+      actorType: 'human',
+      actorName: detectBrowserName(ua),
+      confidence: 0.9,
+      reasons,
+    };
+  }
+
+  // 6. Plain HTTP edge hit with standard browser UA (could be pre-JS hydration or non-JS scraper)
+  if (ua.includes('Mozilla/')) {
+    reasons.push('http_browser_ua_pending_js');
+    return {
+      actorType: 'human',
+      actorName: detectBrowserName(ua),
+      confidence: 0.65,
+      reasons,
+    };
+  }
+
+  reasons.push('unrecognized_non_browser');
+  return {
+    actorType: 'generic_bot',
+    actorName: 'Unknown-HTTP-Client',
+    confidence: 0.7,
+    reasons,
+  };
+}

@@ -1,0 +1,16 @@
+{
+  "name": "agentpulse",
+  "version": "0.1.0",
+  "description": "MIT-licensed, agent-native web and product analytics for humans, AI crawlers, browser agents, and MCP servers.",
+  "homepage": "https://useagentpulse.com",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node src/cli.ts serve",
+    "mcp": "node src/cli.ts mcp",
+    "test": "node --test test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

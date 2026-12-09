@@ -1,0 +1,16 @@
+# Secrets and local state
+.env
+.env.*
+!.env.example
+data/
+*.sqlite
+*.sqlite-*
+
+# Throwaway CDP key experiments (contain real credentials)
+test-*.js
+test-*.cjs
+
+node_modules/
+.DS_Store
+.idea/
+.vscode/

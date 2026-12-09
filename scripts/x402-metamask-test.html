@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!-- Buy an AgentPulse site with MetaMask over x402 (USDC on Base). Serve it locally; MetaMask doesn't inject into file:// pages:
+       cd scripts && python3 -m http.server 8402   then open http://localhost:8402/x402-metamask-test.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AgentPulse x402 test (MetaMask)</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; color: #1f2328; }
+  fieldset { border: 1px solid #d0d7de; border-radius: 8px; margin: 16px 0; padding: 12px 16px; }
+  label { display: block; margin: 6px 0; }
+  input, select { font: inherit; padding: 4px 8px; }
+  button { font: inherit; padding: 6px 14px; margin-right: 8px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  .err { color: #cf222e; } .ok { color: #1a7f37; }
+</style>
+</head>
+<body>
+<h1>AgentPulse x402 test</h1>
+<p>Buys a real site with USDC on Base from your MetaMask wallet. MetaMask shows exactly what you sign: a USDC transfer authorisation for the quoted amount to the quoted address. You don't need ETH, because the facilitator pays the gas.</p>
+
+<fieldset>
+  <label>API <input id="api" size="40" value="https://useagentpulse.com"></label>
+  <label>siteId <input id="siteId" value=""></label>
+  <label>Plan <select id="plan"><option value="weekly" selected>weekly ($1.33, 7 days)</option><option value="monthly">monthly ($5, 30 days)</option><option value="annual">annual ($50, 365 days)</option></select></label>
+  <label>Refuse to pay more than $<input id="maxUsd" size="5" value="1.33"></label>
+</fieldset>
+
+<button id="connect">1. Connect MetaMask</button>
+<button id="quote" disabled>2. Get quote</button>
+<button id="pay" disabled>3. Pay with MetaMask</button>
+
+<pre id="log">Not connected.</pre>
+
+<script>
+const BASE_CHAIN_ID = '0x2105'; // 8453
+const $ = (id) => document.getElementById(id);
+const log = (msg, cls = '') => { const line = document.createElement('div'); line.className = cls; line.textContent = msg; $('log').append(line); };
+const b64json = (o) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
+const unb64json = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0))));
+const usd = (baseUnits) => (Number(baseUnits) / 1e6).toFixed(2);
+let account = null;
+let quote = null;
+
+$('siteId').value = 'x402-test-' + Math.random().toString(36).slice(2, 8);
+
+async function ensureBase() {
+  if ((await ethereum.request({ method: 'eth_chainId' })) === BASE_CHAIN_ID) return;
+  try {
+    await ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: BASE_CHAIN_ID }] });
+  } catch (err) {
+    if (err.code !== 4902) throw err;
+    await ethereum.request({ method: 'wallet_addEthereumChain', params: [{
+      chainId: BASE_CHAIN_ID, chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+      rpcUrls: ['https://mainnet.base.org'], blockExplorerUrls: ['https://basescan.org'],
+    }] });
+  }
+}
+
+async function usdcBalance(asset, owner) {
+  const data = '0x70a08231' + owner.slice(2).toLowerCase().padStart(64, '0'); // balanceOf(address)
+  return BigInt(await ethereum.request({ method: 'eth_call', params: [{ to: asset, data }, 'latest'] }));
+}
+
+function siteRequest(paymentHeader) {
+  const headers = { 'content-type': 'application/json' };
+  if (paymentHeader) headers['PAYMENT-SIGNATURE'] = paymentHeader;
+  return fetch($('api').value.replace(/\/+$/, '') + '/api/sites', {
+    method: 'POST', headers,
+    body: JSON.stringify({ siteId: $('siteId').value.trim(), name: $('siteId').value.trim(), plan: $('plan').value }),
+  });
+}
+
+$('connect').onclick = async () => {
+  $('log').textContent = '';
+  if (!window.ethereum) return log('MetaMask not found. Serve this page over http://localhost, not file://.', 'err');
+  try {
+    [account] = await ethereum.request({ method: 'eth_requestAccounts' });
+    await ensureBase();
+    log(`Connected ${account} on Base.`, 'ok');
+    $('quote').disabled = false;
+  } catch (err) { log(`Connect failed: ${err.message}`, 'err'); }
+};
+
+$('quote').onclick = async () => {
+  $('pay').disabled = true;
+  try {
+    const res = await siteRequest();
+    if (res.status !== 402) return log(`Expected 402, got ${res.status}: ${await res.text()}`, 'err');
+    const header = res.headers.get('PAYMENT-REQUIRED');
+    const required = header ? unb64json(header) : await res.json();
+    const req = required.accepts.find((a) => a.scheme === 'exact' && a.network === 'eip155:8453');
+    if (required.x402Version !== 2 || !req) return log('No x402 v2 USDC-on-Base offer in the 402: ' + JSON.stringify(required), 'err');
+    await ensureBase();
+    const balance = await usdcBalance(req.asset, account);
+    log(`${required.error}\n  price    $${usd(req.amount)} USDC\n  pay to   ${req.payTo}\n  balance  $${usd(balance)} USDC`);
+    if (Number(req.amount) / 1e6 > Number($('maxUsd').value)) return log(`More than your $${$('maxUsd').value} limit: raise it to continue.`, 'err');
+    if (balance < BigInt(req.amount)) return log('Not enough USDC on Base in this wallet.', 'err');
+    quote = { required, req };
+    $('pay').disabled = false;
+    log('Review the quote, then press 3 to sign in MetaMask.');
+  } catch (err) { log(`Quote failed: ${err.message}`, 'err'); }
+};
+
+$('pay').onclick = async () => {
+  $('pay').disabled = true;
+  const { required, req } = quote;
+  try {
+    await ensureBase();
+    const now = Math.floor(Date.now() / 1000);
+    const nonce = '0x' + [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const authorization = {
+      from: account, to: req.payTo, value: req.amount,
+      validAfter: String(now - 60), validBefore: String(now + req.maxTimeoutSeconds), nonce,
+    };
+    const typedData = {
+      types: {
+        EIP712Domain: [
+          { name: 'name', type: 'string' }, { name: 'version', type: 'string' },
+          { name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' },
+        ],
+        TransferWithAuthorization: [
+          { name: 'from', type: 'address' }, { name: 'to', type: 'address' }, { name: 'value', type: 'uint256' },
+          { name: 'validAfter', type: 'uint256' }, { name: 'validBefore', type: 'uint256' }, { name: 'nonce', type: 'bytes32' },
+        ],
+      },
+      primaryType: 'TransferWithAuthorization',
+      domain: { name: req.extra.name, version: req.extra.version, chainId: 8453, verifyingContract: req.asset },
+      message: authorization,
+    };
+    log('Waiting for your signature in MetaMask…');
+    const signature = await ethereum.request({ method: 'eth_signTypedData_v4', params: [account, JSON.stringify(typedData)] });
+    const payment = { x402Version: 2, resource: required.resource, accepted: req, payload: { signature, authorization }, extensions: required.extensions || {} };
+
+    log('Signed. Sending payment…');
+    const res = await siteRequest(b64json(payment));
+    const body = await res.json().catch(() => ({}));
+    if (res.status !== 201) return log(`Not bought: HTTP ${res.status} ${body.error || JSON.stringify(body)}`, 'err');
+
+    const settled = res.headers.get('PAYMENT-RESPONSE');
+    const tx = settled ? unb64json(settled).transaction : body.payment?.transaction;
+    log(`Bought site '${body.site.siteId}', ${body.plan.id}, paid until ${body.plan.paidUntil}.`, 'ok');
+    log(tx ? `Transaction: https://basescan.org/tx/${tx}` : `Settlement ${body.payment?.settlement}: the transfer may take a moment.`);
+    log(`Token (keep it; shown once): ${body.token}`);
+    log(`Tracker: ${body.tracker}`);
+    const ext = res.headers.get('EXTENSION-RESPONSES');
+    if (ext) log('Bazaar: ' + JSON.stringify(unb64json(ext).bazaar || unb64json(ext)));
+
+    const check = await fetch($('api').value.replace(/\/+$/, '') + `/api/overview?siteId=${encodeURIComponent(body.site.siteId)}`, {
+      headers: { authorization: `Bearer ${body.token}` },
+    });
+    log(`Token check: GET /api/overview → ${check.status}`, check.ok ? 'ok' : 'err');
+  } catch (err) { log(`Payment failed: ${err.message}`, 'err'); }
+};
+</script>
+</body>
+</html>

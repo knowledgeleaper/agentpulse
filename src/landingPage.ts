@@ -90,7 +90,8 @@ ${repoUrl ? `  <tr><td>Self-hosted</td><td>Free. <a href="${repoUrl}">MIT licens
     description: `${repoUrl ? 'Open-source web' : 'Web'} analytics that separates human visitors from AI assistants, AI crawlers, browser agents and MCP clients. ${repoUrl ? 'Self-host free, or hosted' : 'Hosted'} from $${weekly.usd} a week.`,
     current: '/',
     links: opts.links,
-    head: `<style>${LANDING_STYLES}</style>${opts.headTags}`,
+    // SaaS City directory ownership check
+    head: `<meta name="saascity-verify" content="e16fbe81896db6884272fcc0934926af" /><style>${LANDING_STYLES}</style>${opts.headTags}`,
     body,
   });
 }

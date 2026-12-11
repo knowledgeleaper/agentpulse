@@ -106,13 +106,14 @@ export function timelineChart(points: TimelinePoint[], byHour: boolean): string 
     (last > 0 ? `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" points="${coords(key, last - 1, last)}"/>` : '');
   const endDot = (key: SeriesKey, color: string) =>
     `<circle cx="${x(last)}" cy="${y(points[last][key])}" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2"/>`;
-  // End labels that would overlap one already placed are dropped; the legend above still names every line
-  const placed: number[] = [];
-  const endLabels = SERIES.map((s) => ({ s, at: y(points[last][s.key]) }))
-    .sort((a, b) => a.at - b.at)
-    .filter(({ at }) => (placed.every((p) => Math.abs(p - at) >= 14) ? placed.push(at) > 0 : false))
-    .map(({ s, at }) => `<text class="end" x="${x(last) + 10}" y="${at + 4}">${s.end}</text>`)
-    .join('');
+  // Lines that end close together get their labels nudged apart, never dropped; kept inside the plot's height
+  const GAP = 14;
+  const labels = SERIES.map((s) => ({ s, at: y(points[last][s.key]) })).sort((a, b) => a.at - b.at);
+  labels.forEach((l, i) => { if (i > 0) l.at = Math.max(l.at, labels[i - 1].at + GAP); });
+  const overflow = labels[labels.length - 1].at - (top + plotH);
+  if (overflow > 0) labels.forEach((l) => { l.at -= overflow; });
+  labels.forEach((l, i) => { if (i < labels.length - 1) l.at = Math.min(l.at, labels[i + 1].at - GAP); });
+  const endLabels = labels.map(({ s, at }) => `<text class="end" x="${x(last) + 10}" y="${at + 4}">${s.end}</text>`).join('');
   // Drawn back to front, so the agents line, the one this page is about, sits on top
   const drawn = [...SERIES].reverse();
 

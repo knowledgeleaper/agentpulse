@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { apiTokensFor } from './apiTokens.ts';
 import { generateApiToken, generateSessionToken, hashPassword, hashToken, verifyPassword } from './auth.ts';
 import { classifyActor } from './classifier.ts';
+import { recordNetwork } from './eventNetwork.ts';
 import { recountViewOnExit } from './exitReclassification.ts';
 import { sourceTag } from './trafficSources.ts';
 import type {
@@ -552,6 +553,7 @@ export class AnalyticsStore {
             JSON.stringify(mergedProps),
             existing.id
           );
+        recordNetwork(this.db, existing.id, payload.ip);
 
         return this.getById(existing.id)!;
       }
@@ -583,6 +585,7 @@ export class AnalyticsStore {
         classification.confidence,
         JSON.stringify(enrichedProps)
       );
+    recordNetwork(this.db, Number(result.lastInsertRowid), payload.ip);
     recountViewOnExit(this.db, siteId, payload, classification);
 
     return this.getById(Number(result.lastInsertRowid))!;

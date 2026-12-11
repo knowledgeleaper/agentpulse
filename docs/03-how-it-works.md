@@ -65,6 +65,21 @@ SHA256(YYYY-MM-DD | siteId | ip | userAgent | mcpClientName | AGENTPULSE_SALT)
 - Including `YYYY-MM-DD` rotates visitor hashes daily without cookies or `localStorage`.
 - Including `siteId` ensures the same person visiting two of your websites gets two independent hashes (zero cross-site tracking).
 
+### Where requests come from
+
+The IP address is used while a request is handled and is never stored. When the IP lookup is turned on (`AGENTPULSE_IPDB=dbip`), each event also stores what the address says about its network:
+
+| Column | Example | Meaning |
+|---|---|---|
+| `country` | `GB` | Country the address is registered to (two-letter code) |
+| `asn` | `16509` | The network's autonomous system number |
+| `network` | `Amazon.com, Inc.` | The network's owner: a company, never a person |
+| `data_centre` | `1` | The network is a cloud or hosting provider, so the visitor is a server or a hosted browser |
+
+Privacy relays such as iCloud Private Relay and Cloudflare WARP run on networks that are deliberately not counted as data centres, because real people use them.
+
+The lookup uses [IP Geolocation by DB-IP](https://db-ip.com), whose free Lite databases are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The server downloads them once a month (about 12 MB) into an `ipdb` folder next to the database. It's off by default, so a self-hosted install makes no outside requests unless you turn it on.
+
 ## 3. AI Readiness Diagnostics
 
 When an Edge collector passes an HTML sample or status code, AgentPulse automatically checks for two common causes of invisible AI search traffic:

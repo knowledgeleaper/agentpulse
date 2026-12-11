@@ -1,9 +1,11 @@
+import { dirname, join } from 'node:path';
 import { AnalyticsStore } from './db.ts';
 import { buildEdgeEvent } from './edge.ts';
 import { startStdioMcpServer } from './mcp.ts';
 import { buildOverviewReport, querySemanticMetric } from './metrics.ts';
 import { eventQuotaFor } from './eventQuota.ts';
 import { loadHostedSigns } from './hostedSigns.ts';
+import { keepIpDatabaseFresh } from './ipDatabaseRefresh.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
 import { createAnalyticsServer } from './server.ts';
 
@@ -28,6 +30,8 @@ if (command === 'serve') {
   if (bootstrapped) {
     console.log(`Bootstrapped initial owner account: ${bootstrapped.email}`);
   }
+  // Off unless asked for: it downloads DB-IP's free databases (about 12 MB a month) next to the database
+  if (process.env.AGENTPULSE_IPDB === 'dbip') keepIpDatabaseFresh(process.env.AGENTPULSE_IPDB_DIR || join(dirname(dbPath), 'ipdb'));
   const hosted = await loadHostedSigns();
   console.log(`Automation checks: open${hosted ? ` + ${hosted} hosted` : ' only'}`);
   const server = createAnalyticsServer(store);

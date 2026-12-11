@@ -38,7 +38,7 @@ export function renderLandingPage(opts: {
 <h1>Web analytics that can tell people from AI agents</h1>
 <p class="lede">A growing share of the requests to any public site now comes from ChatGPT fetching pages for its users, AI search indexers, training crawlers, headless browsers and MCP clients. Most analytics tools miss them, because they never run JavaScript, or file them away as bot noise. AgentPulse counts them alongside your human visitors and says which is which.</p>
 ${liveLine(opts.week)}
-${opts.cardCheckout ? `<p class="cta"><a class="button" href="/buy">Get a hosted site</a><span class="muted small">$${monthly.usd} a month or $${annual.usd} a year by card. Agents can pay in USDC.</span></p>
+${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${monthly.usd} a month or $${annual.usd} a year, or <a href="/buy">buy now</a>. Agents can pay in USDC.</span></p>
 ` : ''}
 <h2>What it tells apart</h2>
 <dl class="kinds">
@@ -76,10 +76,12 @@ ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/buy">Get a hosted
 <h2>Price</h2>
 <table class="prices">
 ${repoUrl ? `  <tr><td>Self-hosted</td><td>Free. <a href="${repoUrl}">MIT licensed</a>, Node 24 and SQLite, no dependencies to install. One Docker container.</td></tr>
-` : ''}  <tr><td>Hosted, weekly</td><td>$${weekly.usd} per site per 7 days${opts.cardCheckout ? ' (USDC over x402 only)' : ''}</td></tr>
+` : ''}  <tr><td>Hosted, free trial</td><td>14 days, no card. <a href="/try">Start one</a>, or agents can <code>POST /api/trial</code></td></tr>
+  <tr><td>Hosted, weekly</td><td>$${weekly.usd} per site per 7 days${opts.cardCheckout ? ' (USDC over x402 only)' : ''}</td></tr>
   <tr><td>Hosted, monthly</td><td>$${monthly.usd} per site per 30 days</td></tr>
   <tr><td>Hosted, yearly</td><td>$${annual.usd} per site per 365 days</td></tr>
 </table>
+<p class="small muted">Every hosted plan includes up to 100,000 events a month per site. Need more? Ask.</p>
 ${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a> (monthly or yearly), or let an agent pay in USDC over x402, below.</p>
 ` : ''}<p>There are no event limits on any plan. A per-site rate limit stops runaway scripts, and that's all. If a plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
 

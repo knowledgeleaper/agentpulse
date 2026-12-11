@@ -4,7 +4,7 @@ import { cardPlans } from './cardPlans.ts';
 import type { Plan, PlanId } from './plans.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
-const STYLES = `
+export const BUY_FORM_STYLES = `
 form.buy { display: grid; gap: 1rem; max-width: 30rem; margin: 1.5rem 0 2rem; }
 form.buy label { display: grid; gap: .3rem; font-weight: 600; font-size: .93rem; }
 form.buy label small { font-weight: 400; color: var(--ink-2); }
@@ -38,7 +38,7 @@ export function renderBuyPage({ form, plans, links, headTags = '', error }: BuyP
   const renewing = form.kind === 'renewal';
   const body = `
 <h1>${renewing ? 'Renew a site by card' : 'Buy a hosted site by card'}</h1>
-<p class="lede">${renewing ? 'The time is added to whatever is left on the plan.' : 'Unlimited events. You get an API token and the tracking tag straight after paying, and can set a password for the dashboard.'}</p>
+<p class="lede">${renewing ? 'The time is added to whatever is left on the plan.' : 'Up to 100,000 events a month. You get an API token and the tracking tag straight after paying, and can set a password for the dashboard.'}</p>
 ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 <form class="buy" method="post" action="/buy">
 <input type="hidden" name="kind" value="${renewing ? 'renewal' : 'signup'}">
@@ -52,18 +52,22 @@ ${siteFields(form, renewing)}
     description: 'Buy or renew a hosted AgentPulse site by card.',
     current: '/buy',
     links,
-    head: `<style>${STYLES}</style>${headTags}`,
+    head: `<style>${BUY_FORM_STYLES}</style>${headTags}`,
     body,
   });
 }
 
 function tokenBlock(view: PurchaseView, publicUrl: string): string {
   if (!view.token) return '<p>Your API token was shown the first time this page opened and can\'t be shown again.</p>';
-  const site = escapeHtml(view.record.siteId);
+  return siteSetup(view.record.siteId, view.token, publicUrl);
+}
+
+export function siteSetup(siteId: string, token: string, publicUrl: string): string {
+  const site = escapeHtml(siteId);
   const u = escapeHtml(publicUrl);
   return `<h2>Your API token</h2>
 <p><strong>Copy it now: it won't be shown again.</strong></p>
-<pre><code>${escapeHtml(view.token)}</code></pre>
+<pre><code>${escapeHtml(token)}</code></pre>
 <h2>Tracking tag</h2>
 <pre><code>&lt;script defer src="${u}/tracker.js" data-site="${site}" data-endpoint="${u}/api/ingest"&gt;&lt;/script&gt;</code></pre>
 <h2>Ask it questions over MCP</h2>
@@ -100,7 +104,7 @@ export function renderDonePage(view: PurchaseView, sessionId: string, publicUrl:
     description: 'Your AgentPulse purchase.',
     current: '/buy',
     links,
-    head: `<style>${STYLES}</style>${NOINDEX}`,
+    head: `<style>${BUY_FORM_STYLES}</style>${NOINDEX}`,
     body: outcomeBody(view, sessionId, publicUrl, error),
   });
 }

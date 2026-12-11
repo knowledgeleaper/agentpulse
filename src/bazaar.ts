@@ -4,7 +4,7 @@ export const SITE_SIGNUP_ROUTE = '/api/sites';
 
 export const SITE_SIGNUP_DESCRIPTION =
   'Create an AgentPulse analytics site: agent-native web analytics that separates humans, browser agents, AI ' +
-  'fetchers, crawlers and MCP clients. Unlimited events: $1.33/week, $5/30 days or $50/365 days. Returns the site and a ' +
+  'fetchers, crawlers and MCP clients. Up to 100,000 events a month: $1.33/week, $5/30 days or $50/365 days. Returns the site and a ' +
   'Bearer API token scoped to it for /api/overview, /api/metric/* and /api/events. Guide: https://useagentpulse.com/llms.txt';
 
 const EXAMPLE = {

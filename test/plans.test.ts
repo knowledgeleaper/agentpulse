@@ -107,7 +107,7 @@ test('agents can discover the API: llms.txt, openapi.json, /.well-known/x402, ag
     const llms = await call(store, 'GET', '/llms.txt');
     assert.equal(llms.status, 200);
     assert.match(llms.text, /\$5 USDC per 30 days/);
-    assert.match(llms.text, /Unlimited events/);
+    assert.match(llms.text, /100,000 events a month/);
     const spec = (await call(store, 'GET', '/openapi.json')).json;
     assert.equal(spec.paths['/api/sites'].post['x-payment-info'].price.amount, '5.000000');
     assert.deepEqual(spec.paths['/api/ingest'].post.security, []);

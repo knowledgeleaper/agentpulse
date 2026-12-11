@@ -26,7 +26,7 @@ const json = (description: string, schema: object = { type: 'object' }) => ({ de
 
 export function openapi(ctx: DiscoveryContext) {
   const { monthly } = ctx.plans;
-  const priceNote = `${pricingSummary(ctx.plans)}; unlimited events`;
+  const priceNote = `${pricingSummary(ctx.plans)}; up to 100,000 events a month per site; free 14-day trial at POST /api/trial`;
   return {
     openapi: '3.1.0',
     info: {

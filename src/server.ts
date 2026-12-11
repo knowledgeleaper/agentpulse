@@ -15,6 +15,9 @@ import { answerConfession, answerVerdict } from './caughtApi.ts';
 import { renderCaughtPage } from './caughtPage.ts';
 import { confessionsFor } from './confessions.ts';
 import { cardRoute } from './cardRoutes.ts';
+import { trialLimit } from './trialLimit.ts';
+import { trialRoute } from './trialRoutes.ts';
+import { eventQuotaFor } from './eventQuota.ts';
 import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
 import { llmsTxt } from './llmsTxt.ts';
@@ -23,7 +26,7 @@ import { userAccess } from './mcpScope.ts';
 import { trackerScript } from './trackerScript.ts';
 import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
-import { recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
+import { clientIp, recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
 import { openapi } from './openapi.ts';
 import { paidSiteSignup } from './paidSiteSignup.ts';
 import type { PaidContext } from './planOffer.ts';
@@ -496,10 +499,17 @@ export async function handleAnalyticsRequest(
         }
         perSite.set(targetSite, (perSite.get(targetSite) ?? 0) + 1);
       }
+      const quota = eventQuotaFor(store.db);
       for (const [targetSite, count] of perSite) {
         const retryAfter = ingestRateLimit.take(targetSite, count);
         if (retryAfter > 0) {
           sendJson(res, 429, { error: `Fair-use rate limit for site '${targetSite}'; retry in ${retryAfter}s` }, { 'retry-after': String(retryAfter), ...ingestHeaders });
+          return;
+        }
+        // Checked after the rate limit, so a request turned away for speed doesn't use up the month
+        const monthly = quota.take(targetSite, count);
+        if (!monthly.allowed) {
+          sendJson(res, 429, { error: `Site '${targetSite}' has used its ${monthly.limit.toLocaleString('en-US')} events for this month. Events resume on the 1st; for a higher limit, contact us.` }, { 'retry-after': String(monthly.retryAfterSeconds), ...ingestHeaders });
           return;
         }
       }
@@ -620,6 +630,23 @@ export async function handleAnalyticsRequest(
       sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),
     }, req, res, pathname, url);
     if (handled) return;
+  }
+
+  if (pathname === '/try' || pathname === '/api/trial') {
+    const ctx = paidContext(store);
+    // Only a server that sells hosted sites hands out trials; a self-hosted install never does
+    if (selling(ctx.config) || ctx.cardCheckout) {
+      const handled = await trialRoute({
+        ctx,
+        limit: trialLimit,
+        links: publicLinks(ctx),
+        address: clientIp(req),
+        headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
+        readBody: () => readBody(req),
+        sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),
+      }, req, res, pathname);
+      if (handled) return;
+    }
   }
 
   if (req.method === 'GET' && pathname === '/agents') {

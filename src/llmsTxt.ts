@@ -12,7 +12,8 @@ export function llmsTxt(ctx: DiscoveryContext): string {
 ## Pricing
 
 - **$${weekly.usd} USDC per 7 days** (\`weekly\`, a cheap way to try it), **$${monthly.usd} USDC per 30 days** (\`monthly\`, the default) or **$${annual.usd} USDC per 365 days** (\`annual\`), per site.
-- **Unlimited events.** No pageview tiers. A fair-use rate limit per site (HTTP 429 with Retry-After) only stops runaway loops.
+- **Up to 100,000 events a month per hosted site.** Past that, ingest answers HTTP 429 with Retry-After until the 1st; ask for a higher limit. A fair-use rate limit per site (also 429) stops runaway loops.
+- **Free 14-day trial.** \`POST /api/trial\` with \`{"siteId":"my-site"}\` returns a site and token with no payment, or people can use [/try](/try). One trial per network per day.
 - Paid with [x402](https://x402.org) version 2: USDC on Base (eip155:8453), settled through Coinbase's CDP facilitator. No account, card or email.
 - When a plan lapses, events **keep being collected**. Reading them answers 402 until the site is renewed.
 

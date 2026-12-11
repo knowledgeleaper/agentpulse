@@ -33,7 +33,7 @@ function probeChallenge(ctx: PaidContext): HttpReply {
   const plan = ctx.plans.monthly;
   const example = { siteId: 'my-site', name: 'My Site', domain: 'example.com', plan: plan.id };
   const offer = planOffer(ctx, plan, SITE_SIGNUP_ROUTE, SITE_SIGNUP_DESCRIPTION, { bazaar: siteSignupBazaar(example) });
-  return challenge(offer, `Create a site: ${planLabel(plan)} (or "weekly"/"annual"), unlimited events. ` +
+  return challenge(offer, `Create a site: ${planLabel(plan)} (or "weekly"/"annual"), up to 100,000 events a month. ` +
     `POST JSON {"siteId":"my-site","plan":"monthly"} and pay with a PAYMENT-SIGNATURE header`);
 }
 
@@ -65,7 +65,7 @@ export async function paidSiteSignup(ctx: PaidContext, rawBody: string, paymentH
     ctx.config,
     offer,
     paymentHeader,
-    `Create site '${input.site.siteId}': ${planLabel(plan)}, unlimited events. Pay with a PAYMENT-SIGNATURE header`,
+    `Create site '${input.site.siteId}': ${planLabel(plan)}, up to 100,000 events a month. Pay with a PAYMENT-SIGNATURE header`,
     {
       fulfil: (payer) => ctx.store.provisionAgentSite(input.site, payer, { plan: plan.id, paidUntil }),
       undo: (granted) => ctx.store.removeAgentSite(granted.user.id, granted.site.siteId),

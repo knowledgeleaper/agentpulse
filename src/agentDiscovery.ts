@@ -7,7 +7,7 @@ import { pricingSummary } from './plans.ts';
 const guidance = (ctx: DiscoveryContext) => [
   `1. Buy a site: POST /api/sites {"siteId":"my-site","plan":"weekly"|"monthly"|"annual"} answers 402 (x402 v2, USDC on Base: ` +
     `${pricingSummary(ctx.plans)}). Pay and repeat it with PAYMENT-SIGNATURE; the 201 has a Bearer token scoped to the site.`,
-  '2. Install: put the returned <script> tracker in the site\'s <head>, and/or POST events to /api/ingest (edge logs, MCP tool calls). Events are unlimited.',
+  '2. Install: put the returned <script> tracker in the site\'s <head>, and/or POST events to /api/ingest (edge logs, MCP tool calls). Up to 100,000 events a month per site.',
   '3. Read: GET /api/overview, /api/metric/{name}, /api/events with ?siteId= and the Bearer token.',
   '4. Renew: POST /api/sites/{siteId}/renew?plan=. After a lapse, reads answer 402 and paying it renews; ingest never stops.',
 ];
@@ -45,7 +45,7 @@ export function agentsJson(ctx: DiscoveryContext) {
       flow('buy_site', `Buy an analytics site ($${ctx.plans.weekly.usd}/week, $${ctx.plans.monthly.usd}/month or $${ctx.plans.annual.usd}/year)`,
         'Answers HTTP 402 first with x402 v2 requirements (USDC on Base); pay and repeat it with PAYMENT-SIGNATURE. Returns a site-scoped Bearer token and the tracker snippet.',
         ['create_site']),
-      flow('send_events', 'Send events', 'Edge HTTP logs, server-side events and MCP tool calls for a site. Unlimited, never charged.', ['ingest']),
+      flow('send_events', 'Send events', 'Edge HTTP logs, server-side events and MCP tool calls for a site. Up to 100,000 a month per site, never charged per event.', ['ingest']),
       flow('read_traffic', 'Who visited: humans vs agents', 'The overview by actor type, then any semantic metric, session journeys, then raw events.', ['overview', 'metric', 'sessions', 'events']),
       flow('renew_site', 'Renew a site', 'Extend the plan; answers 402 first. Early renewals stack.', ['renew_site']),
     ],

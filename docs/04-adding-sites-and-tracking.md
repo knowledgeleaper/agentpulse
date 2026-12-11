@@ -21,7 +21,7 @@ curl -X POST https://useagentpulse.com/api/sites \
   -d '{"siteId":"my-blog","name":"My Blog","domain":"blog.example.com","ingestKey":"optional-key"}'
 ```
 
-- **Agents, paying with x402:** without credentials, `POST /api/sites` answers `402 Payment Required` with an [x402 v2](https://x402.org) offer in the `PAYMENT-REQUIRED` header: **$1.33 USDC per 7 days** (`"plan":"weekly"`), **$5 per 30 days** (default) or **$50 per 365 days** (`"plan":"annual"`), USDC on Base, **unlimited events**. When a plan lapses, events keep being collected; reads answer 402 until you renew with `POST /api/sites/{siteId}/renew?plan=weekly|monthly|annual` (or just pay that 402). Repeat the request with a signed payment in `PAYMENT-SIGNATURE` (any x402 client does this, e.g. `@x402/fetch`) to get the site and a `Bearer` token scoped to that site only:
+- **Agents, paying with x402:** without credentials, `POST /api/sites` answers `402 Payment Required` with an [x402 v2](https://x402.org) offer in the `PAYMENT-REQUIRED` header: **$1.33 USDC per 7 days** (`"plan":"weekly"`), **$5 per 30 days** (default) or **$50 per 365 days** (`"plan":"annual"`), USDC on Base, **up to 100,000 events a month** (past that, ingest answers 429 until the 1st). A **free 14-day trial** needs no payment: `POST /api/trial` with `{"siteId":"my-site"}`, or the form at `/try`. When a plan lapses, events keep being collected; reads answer 402 until you renew with `POST /api/sites/{siteId}/renew?plan=weekly|monthly|annual` (or just pay that 402). Repeat the request with a signed payment in `PAYMENT-SIGNATURE` (any x402 client does this, e.g. `@x402/fetch`) to get the site and a `Bearer` token scoped to that site only:
 
 ```bash
 curl -i -X POST https://useagentpulse.com/api/sites \

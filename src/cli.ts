@@ -2,6 +2,7 @@ import { AnalyticsStore } from './db.ts';
 import { buildEdgeEvent } from './edge.ts';
 import { startStdioMcpServer } from './mcp.ts';
 import { buildOverviewReport, querySemanticMetric } from './metrics.ts';
+import { eventQuotaFor } from './eventQuota.ts';
 import { loadHostedSigns } from './hostedSigns.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
 import { createAnalyticsServer } from './server.ts';
@@ -131,8 +132,20 @@ if (command === 'serve') {
     process.exitCode = 1;
   }
   store.close();
+} else if (command === 'set-limit') {
+  const siteId = getArgFlag('--site') ?? '';
+  const events = Number(getArgFlag('--events'));
+  if (!store.getSite(siteId) || !Number.isInteger(events) || events < 1) {
+    console.error('Usage: set-limit --site <siteId> --events <monthly events>');
+    process.exitCode = 1;
+  } else {
+    const quota = eventQuotaFor(store.db);
+    quota.setLimit(siteId, events);
+    console.log(`${siteId}: ${quota.usedThisMonth(siteId).toLocaleString('en-US')} of ${events.toLocaleString('en-US')} events used this month`);
+  }
+  store.close();
 } else {
-  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test`);
+  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit`);
   store.close();
   process.exitCode = 1;
 }

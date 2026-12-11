@@ -18,7 +18,7 @@ export const isTrackedPath = (path: string) => TRACKED_PATHS.has(path) || path =
 
 const isOperator = (req: IncomingMessage) => Boolean(getSessionCookieToken(req) || getBearerToken(req));
 
-function clientIp(req: IncomingMessage): string {
+export function clientIp(req: IncomingMessage): string {
   const forwarded = req.headers['cf-connecting-ip'] ?? req.headers['x-forwarded-for'];
   const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
   return value ? value.split(',')[0].trim() : req.socket.remoteAddress ?? '';

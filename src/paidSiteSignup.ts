@@ -1,6 +1,8 @@
 import { SITE_SIGNUP_DESCRIPTION, SITE_SIGNUP_ROUTE, siteSignupBazaar } from './bazaar.ts';
 import { type PaidContext, planLabel, planOffer } from './planOffer.ts';
 import { extendedUntil, parsePlan, PLAN_CHOICES, type PlanId } from './plans.ts';
+import { normaliseSiteId, SITE_ID_PATTERN } from './siteIds.ts';
+import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { UpsertSiteInput } from './types.ts';
 import { challenge, charge, type HttpReply, reply } from './x402Charge.ts';
 import { selling } from './x402.ts';
@@ -9,9 +11,9 @@ interface SignupInput { site: UpsertSiteInput; plan: PlanId }
 
 function parseSignup(raw: string): SignupInput {
   const parsed = JSON.parse(raw || '{}') as Partial<UpsertSiteInput> & { plan?: unknown };
-  const siteId = typeof parsed.siteId === 'string' ? parsed.siteId.trim() : '';
-  if (!/^[a-zA-Z0-9._-]{1,64}$/.test(siteId)) {
-    throw new Error('siteId is required: 1-64 letters, numbers, ".", "_" or "-"');
+  const siteId = normaliseSiteId(parsed.siteId);
+  if (!SITE_ID_PATTERN.test(siteId)) {
+    throw new Error('siteId is required: 1-64 letters, numbers, ".", "_" or "-" (stored in lowercase)');
   }
   const plan = parsePlan(parsed.plan);
   if (!plan) throw new Error(`plan must be one of ${PLAN_CHOICES}`);
@@ -52,7 +54,10 @@ export async function paidSiteSignup(ctx: PaidContext, rawBody: string, paymentH
     return reply(400, { error: err instanceof Error ? err.message : 'Invalid site payload' });
   }
   // Refuse before payment so nobody pays for a name that is taken
-  if (ctx.store.getSite(input.site.siteId)) return reply(409, { error: `Site '${input.site.siteId}' already exists` });
+  if (ctx.store.getSite(input.site.siteId)) {
+    const suggestion = suggestSiteId((id) => Boolean(ctx.store.getSite(id)));
+    return reply(409, { error: `Site '${input.site.siteId}' already exists`, suggestion });
+  }
 
   const plan = ctx.plans[input.plan];
   const offer = planOffer(ctx, plan, SITE_SIGNUP_ROUTE, SITE_SIGNUP_DESCRIPTION, {

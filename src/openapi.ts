@@ -56,7 +56,7 @@ export function openapi(ctx: DiscoveryContext) {
             content: { 'application/json': { schema: {
               type: 'object', required: ['siteId'],
               properties: {
-                siteId: { type: 'string', pattern: '^[a-zA-Z0-9._-]{1,64}$' },
+                siteId: { type: 'string', pattern: '^[a-zA-Z0-9._-]{1,64}$', description: 'Stored in lowercase' },
                 name: { type: 'string' },
                 domain: { type: 'string' },
                 plan: { type: 'string', enum: [...PLAN_IDS], default: 'monthly', description: pricingSummary(ctx.plans) },
@@ -66,7 +66,7 @@ export function openapi(ctx: DiscoveryContext) {
           responses: {
             201: json('The site, a Bearer token for it, the plan with paidUntil, and the tracker snippet'),
             402: { description: 'Payment Required: x402 v2 requirements in the PAYMENT-REQUIRED header and the body' },
-            409: { description: 'That siteId is taken; nothing is charged' },
+            409: { description: 'That siteId is taken; nothing is charged. The body suggests a free one' },
           },
         },
         get: { operationId: 'list_sites', summary: 'Sites this token can read', security: [{ bearer: [] }], responses: { 200: json('{ sites: [...] }') } },

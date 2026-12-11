@@ -1,6 +1,7 @@
-import { SITE_ID_PATTERN } from './cardCheckout.ts';
 import type { AnalyticsStore } from './db.ts';
 import { extendedUntil } from './plans.ts';
+import { SITE_ID_PATTERN, SITE_ID_RULE } from './siteIds.ts';
+import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
 
 export const TRIAL_DAYS = 14;
@@ -8,9 +9,12 @@ export const TRIAL_DAYS = 14;
 export interface TrialRequest { siteId: string; name: string; domain: string; email: string; password: string }
 export type TrialOutcome = { siteId: string; token: string; paidUntil: string; userId: number } | { status: number; error: string };
 
+const takenMessage = (store: AnalyticsStore, siteId: string) =>
+  `"${siteId}" is taken. How about "${suggestSiteId((id) => Boolean(store.getSite(id)))}"?`;
+
 function invalid(store: AnalyticsStore, r: TrialRequest): string | null {
-  if (!SITE_ID_PATTERN.test(r.siteId)) return 'Site ID: 1-64 letters, numbers, ".", "_" or "-".';
-  if (store.getSite(r.siteId)) return `"${r.siteId}" is taken. Choose another site ID.`;
+  if (!SITE_ID_PATTERN.test(r.siteId)) return SITE_ID_RULE;
+  if (store.getSite(r.siteId)) return takenMessage(store, r.siteId);
   // A password is optional; it only adds dashboard sign-in on top of the API token
   if (!r.email && !r.password) return null;
   if (!r.email.includes('@')) return 'Enter your email address, or leave both sign-in fields empty.';
@@ -29,7 +33,7 @@ export function startTrial(store: AnalyticsStore, limit: TrialLimit, r: TrialReq
   try {
     granted = store.provisionAgentSite({ siteId: r.siteId, name: r.name || undefined, domain: r.domain || undefined }, '0xtrial', { plan: 'trial', paidUntil });
   } catch {
-    return { status: 409, error: `"${r.siteId}" is taken. Choose another site ID.` };
+    return { status: 409, error: takenMessage(store, r.siteId) };
   }
   limit.record(address);
   if (r.email) store.setUserCredentials(granted.user.id, r.email, r.password);

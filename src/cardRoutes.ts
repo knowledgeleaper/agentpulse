@@ -6,6 +6,8 @@ import { cardCheckoutsFor } from './cardCheckouts.ts';
 import { fulfilCardPayment } from './cardFulfilment.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
+import { normaliseSiteId } from './siteIds.ts';
+import { suggestSiteId } from './siteIdSuggestions.ts';
 import { type CheckoutSession, type StripeConfig, verifyWebhook } from './stripeClient.ts';
 
 export interface CardRouteIo {
@@ -53,11 +55,11 @@ async function done(io: CardRouteIo, res: ServerResponse, sessionId: string, err
 export async function cardRoute(io: CardRouteIo, req: IncomingMessage, res: ServerResponse, pathname: string, url: URL): Promise<boolean> {
   const { ctx } = io;
   if (req.method === 'GET' && pathname === '/buy') {
-    html(res, 200, renderBuyPage({ form: {}, plans: ctx.plans, links: io.links, headTags: io.headTags() }));
+    html(res, 200, renderBuyPage({ form: { siteId: suggestSiteId((id) => Boolean(ctx.store.getSite(id))) }, plans: ctx.plans, links: io.links, headTags: io.headTags() }));
     return true;
   }
   if (req.method === 'GET' && pathname === '/buy/renew') {
-    const form = { kind: 'renewal' as const, siteId: url.searchParams.get('site') ?? '' };
+    const form = { kind: 'renewal' as const, siteId: normaliseSiteId(url.searchParams.get('site')) };
     html(res, 200, renderBuyPage({ form, plans: ctx.plans, links: io.links }));
     return true;
   }

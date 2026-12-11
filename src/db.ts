@@ -179,8 +179,8 @@ export class AnalyticsStore {
   }
 
   upsertSite(input: UpsertSiteInput): SiteRecord {
-    const siteId = input.siteId.trim();
-    if (!siteId || !/^[a-zA-Z0-9._-]+$/.test(siteId)) {
+    const siteId = input.siteId.trim().toLowerCase();
+    if (!siteId || !/^[a-z0-9._-]+$/.test(siteId)) {
       throw new Error('siteId must be non-empty and contain only letters, numbers, ".", "_", or "-"');
     }
     const name = input.name?.trim() || siteId;
@@ -368,7 +368,7 @@ export class AnalyticsStore {
     const email = `agent-${payer.slice(2, 10).toLowerCase() || 'x'}-${randomBytes(4).toString('hex')}@agentpulse.local`;
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      if (this.getSite(input.siteId.trim())) throw new Error(`Site '${input.siteId.trim()}' already exists`);
+      if (this.getSite(input.siteId.trim().toLowerCase())) throw new Error(`Site '${input.siteId.trim()}' already exists`);
       const site = this.upsertSite(input);
       const user = this.createUser(email, randomBytes(24).toString('hex'), 'member');
       this.setSiteMembership(user.id, site.siteId, 'owner');

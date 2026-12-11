@@ -30,7 +30,7 @@ flowchart LR
 
 ## Free trial
 
-People can start one at [/try](/try): choose a site ID and get the API token and tracking tag straight away. Adding an email and password there also gives a dashboard sign-in; without them, the API token is the only key.
+People can start one at [/try](/try): keep the suggested site ID (three random nouns, such as `walrus-teapot-spreadsheet`) or type your own, and get the API token and tracking tag straight away. Site IDs are stored in lowercase, so `My-Site` and `my-site` are the same name. Adding an email and password there also gives a dashboard sign-in; without them, the API token is the only key.
 
 Agents can start one with a single request:
 
@@ -40,6 +40,8 @@ curl -X POST https://useagentpulse.com/api/trial \
   -d '{"siteId":"my-site"}'
 # 201 {"site":{"siteId":"my-site"},"token":"ap_agent_…","plan":{"id":"trial","paidUntil":"…"},"mcp":{…},"tracker":"<script …>"}
 ```
+
+Leave out `siteId` (send `{}`) and a three-noun name is chosen for you. If a name is taken, the error suggests a free one.
 
 One trial can be started per network per day, and there's a daily total across everyone. The network address is held in memory for that check only and never stored.
 

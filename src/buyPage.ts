@@ -3,6 +3,7 @@ import type { CheckoutForm } from './cardCheckout.ts';
 import { cardPlans } from './cardPlans.ts';
 import type { Plan, PlanId } from './plans.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
+import { SITE_ID_FIELD_STYLES, siteIdField } from './siteIdField.ts';
 
 export const BUY_FORM_STYLES = `
 form.buy { display: grid; gap: 1rem; max-width: 30rem; margin: 1.5rem 0 2rem; }
@@ -15,7 +16,7 @@ form.buy legend { padding: 0; margin-bottom: .2rem; }
 form.buy fieldset.choices label { display: flex; gap: .5rem; font-weight: 400; }
 form.buy button { justify-self: start; font: inherit; font-weight: 600; padding: .55rem 1.1rem; border-radius: 4px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
 .error { color: #b3261e; font-weight: 600; }
-`;
+${SITE_ID_FIELD_STYLES}`;
 
 const NOINDEX = '<meta name="robots" content="noindex">';
 
@@ -31,7 +32,7 @@ function planChoices(plans: Record<PlanId, Plan>, chosen: string | undefined): s
 
 function siteFields(form: Partial<CheckoutForm>, renewing: boolean): string {
   if (renewing) return `<input type="hidden" name="siteId" value="${v(form.siteId)}"><p>Site: <code>${v(form.siteId)}</code></p>`;
-  return `<label>Site ID <small>Used in your tracking tag. Letters, numbers, ".", "_" or "-".</small><input type="text" name="siteId" required maxlength="64" value="${v(form.siteId)}"></label>
+  return `${siteIdField(form.siteId ?? '')}
 <label>Site name <small>Optional</small><input type="text" name="name" value="${v(form.name)}"></label>
 <label>Domain <small>Optional, e.g. example.com</small><input type="text" name="domain" value="${v(form.domain)}"></label>`;
 }

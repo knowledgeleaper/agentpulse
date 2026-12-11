@@ -1,16 +1,16 @@
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
+import { normaliseSiteId, SITE_ID_PATTERN, SITE_ID_RULE } from './siteIds.ts';
+import { suggestSiteId } from './siteIdSuggestions.ts';
 import { createCheckoutSession, type StripeConfig } from './stripeClient.ts';
 
 export interface CheckoutForm { kind: 'signup' | 'renewal'; siteId: string; name: string; domain: string; plan: string }
 export type CheckoutStart = { redirect: string } | { status: number; error: string };
 
-export const SITE_ID_PATTERN = /^[a-zA-Z0-9._-]{1,64}$/;
-
 export function readCheckoutForm(form: URLSearchParams): CheckoutForm {
   return {
     kind: form.get('kind') === 'renewal' ? 'renewal' : 'signup',
-    siteId: (form.get('siteId') ?? '').trim(),
+    siteId: normaliseSiteId(form.get('siteId')),
     name: (form.get('name') ?? '').trim().slice(0, 120),
     domain: (form.get('domain') ?? '').trim().slice(0, 253),
     plan: form.get('plan') ?? 'monthly',
@@ -20,8 +20,10 @@ export function readCheckoutForm(form: URLSearchParams): CheckoutForm {
 // Refuses before Stripe is involved, so nobody is sent to pay for a name that's taken or a site that doesn't exist
 function refusal(ctx: PaidContext, f: CheckoutForm): string | undefined {
   if (!parseCardPlan(f.plan)) return 'Choose the monthly or annual plan.';
-  if (!SITE_ID_PATTERN.test(f.siteId)) return 'Site ID: 1-64 letters, numbers, ".", "_" or "-".';
-  if (f.kind === 'signup' && ctx.store.getSite(f.siteId)) return `The site ID "${f.siteId}" is taken. Pick another.`;
+  if (!SITE_ID_PATTERN.test(f.siteId)) return SITE_ID_RULE;
+  if (f.kind === 'signup' && ctx.store.getSite(f.siteId)) {
+    return `The site ID "${f.siteId}" is taken. How about "${suggestSiteId((id) => Boolean(ctx.store.getSite(id)))}"?`;
+  }
   if (f.kind === 'renewal' && !ctx.store.getSubscription(f.siteId)) return `"${f.siteId}" has no paid plan to renew.`;
   return undefined;
 }

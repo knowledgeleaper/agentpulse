@@ -2,6 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { startTrial, TRIAL_DAYS, type TrialRequest } from './freeTrial.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
+import { normaliseSiteId } from './siteIds.ts';
+import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
 import { renderTrialPage, renderTrialStarted } from './trialPage.ts';
 
@@ -20,13 +22,15 @@ const field = (value: unknown, max: number) => (typeof value === 'string' ? valu
 
 function trialRequest(source: Record<string, unknown>): TrialRequest {
   return {
-    siteId: field(source.siteId, 64),
+    siteId: normaliseSiteId(source.siteId).slice(0, 64),
     name: field(source.name, 120),
     domain: field(source.domain, 253),
     email: field(source.email, 254),
     password: typeof source.password === 'string' ? source.password : '',
   };
 }
+
+const freeSiteId = (io: TrialRouteIo) => suggestSiteId((id) => Boolean(io.ctx.store.getSite(id)));
 
 function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string> = {}): void {
   res.writeHead(status, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', ...headers });
@@ -53,7 +57,10 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
     send(res, 400, 'application/json', JSON.stringify({ error: 'Body must be JSON: {"siteId":"my-site"}' }));
     return;
   }
-  const outcome = startTrial(io.ctx.store, io.limit, { ...trialRequest(parsed), email: '', password: '' }, io.address);
+  const request = { ...trialRequest(parsed), email: '', password: '' };
+  // An agent that doesn't care what its site is called gets a generated name
+  if (!request.siteId) request.siteId = freeSiteId(io);
+  const outcome = startTrial(io.ctx.store, io.limit, request, io.address);
   if ('error' in outcome) {
     send(res, outcome.status, 'application/json', JSON.stringify({ error: outcome.error }));
     return;
@@ -71,7 +78,7 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
 // Answers the trial routes and returns true, or returns false for any other path
 export async function trialRoute(io: TrialRouteIo, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
   if (req.method === 'GET' && pathname === '/try') {
-    send(res, 200, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, headTags: io.headTags() }));
+    send(res, 200, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, form: { siteId: freeSiteId(io) }, headTags: io.headTags() }));
     return true;
   }
   if (req.method === 'POST' && pathname === '/try') {

@@ -1,5 +1,6 @@
 import { BUY_FORM_STYLES, siteSetup } from './buyPage.ts';
 import type { TrialRequest } from './freeTrial.ts';
+import { siteIdField } from './siteIdField.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 const NOINDEX = '<meta name="robots" content="noindex">';
@@ -13,7 +14,7 @@ export function renderTrialPage({ days, links, form = {}, error, headTags = '' }
 <p class="lede">No card and no payment details. You get a hosted site, an API token and the tracking tag straight away. Up to 100,000 events a month.</p>
 ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 <form class="buy" method="post" action="/try">
-<label>Site ID <small>Used in your tracking tag. Letters, numbers, ".", "_" or "-".</small><input type="text" name="siteId" required maxlength="64" value="${v(form.siteId)}"></label>
+${siteIdField(form.siteId ?? '')}
 <label>Site name <small>Optional</small><input type="text" name="name" value="${v(form.name)}"></label>
 <label>Domain <small>Optional, e.g. example.com</small><input type="text" name="domain" value="${v(form.domain)}"></label>
 <fieldset><legend class="small muted">Dashboard sign-in (optional: the API token works without it)</legend>

@@ -25,6 +25,7 @@ export function renderLandingPage(opts: {
   publicUrl: string;
   links: PublicPageLinks;
   headTags: string;
+  cardCheckout?: boolean;
 }): string {
   const { weekly, monthly, annual } = opts.plans;
   const u = escapeHtml(opts.publicUrl);
@@ -67,14 +68,15 @@ ${liveLine(opts.week)}
 <h2>Price</h2>
 <table class="prices">
 ${repoUrl ? `  <tr><td>Self-hosted</td><td>Free. <a href="${repoUrl}">MIT licensed</a>, Node 24 and SQLite, no dependencies to install. One Docker container.</td></tr>
-` : ''}  <tr><td>Hosted, weekly</td><td>$${weekly.usd} per site per 7 days</td></tr>
+` : ''}  <tr><td>Hosted, weekly</td><td>$${weekly.usd} per site per 7 days${opts.cardCheckout ? ' (USDC over x402 only)' : ''}</td></tr>
   <tr><td>Hosted, monthly</td><td>$${monthly.usd} per site per 30 days</td></tr>
   <tr><td>Hosted, yearly</td><td>$${annual.usd} per site per 365 days</td></tr>
 </table>
-<p>There are no event limits on any plan. A per-site rate limit stops runaway scripts, and that's all. If a plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
+${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a> (monthly or yearly), or let an agent pay in USDC over x402, below.</p>
+` : ''}<p>There are no event limits on any plan. A per-site rate limit stops runaway scripts, and that's all. If a plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
 
 <h2>Agents can sign up by themselves</h2>
-<p>Hosted sites are bought over <a href="https://x402.org">x402</a>: an agent posts to <code>/api/sites</code>, gets an HTTP 402 with the price, pays in USDC on Base, and receives a site and an API token. No account, form or card. What agents need to know is in <a href="/llms.txt">llms.txt</a> and <a href="/openapi.json">the OpenAPI spec</a>.${repoUrl ? " If you'd rather not touch crypto, self-host it." : ''}</p>
+<p>Hosted sites are bought over <a href="https://x402.org">x402</a>: an agent posts to <code>/api/sites</code>, gets an HTTP 402 with the price, pays in USDC on Base, and receives a site and an API token. No account, form or card${opts.cardCheckout ? ' (people can still <a href="/buy">pay by card</a>)' : ''}. What agents need to know is in <a href="/llms.txt">llms.txt</a> and <a href="/openapi.json">the OpenAPI spec</a>.${repoUrl && !opts.cardCheckout ? " If you'd rather not touch crypto, self-host it." : ''}</p>
 
 <h2>Where it falls short</h2>
 <ul class="plain">

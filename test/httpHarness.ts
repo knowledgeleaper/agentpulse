@@ -7,7 +7,9 @@ export const PAY_TO = '0x479DBD3e9434d8147DAd15c7c5fFA609c4263F12';
 export const facilitatorEnv = { X402_PAY_TO: PAY_TO, X402_FACILITATOR_URL: 'https://x402.org/facilitator', X402_NETWORK: 'base' };
 
 export async function call(store: AnalyticsStore, method: string, url: string, body?: unknown, headers: Record<string, string> = {}) {
-  const req = Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []) as unknown as IncomingMessage;
+  // A string body is sent as-is (form posts, signed webhooks); anything else as JSON
+  const raw = typeof body === 'string' ? body : JSON.stringify(body);
+  const req = Readable.from(body ? [Buffer.from(raw)] : []) as unknown as IncomingMessage;
   req.method = method;
   req.url = url;
   req.headers = { 'content-type': 'application/json', ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) };

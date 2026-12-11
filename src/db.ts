@@ -381,6 +381,22 @@ export class AnalyticsStore {
     }
   }
 
+  issueApiToken(userId: number): string {
+    const { token, tokenHash } = generateApiToken();
+    this.db.prepare('INSERT INTO api_tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)').run(tokenHash, userId, new Date().toISOString());
+    return token;
+  }
+
+  emailInUse(email: string): boolean {
+    return Boolean(this.db.prepare('SELECT 1 FROM users WHERE email = ?').get(email.trim().toLowerCase()));
+  }
+
+  setUserCredentials(userId: number, email: string, password: string): void {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail.includes('@')) throw new Error('Valid email address is required');
+    this.db.prepare('UPDATE users SET email = ?, password_hash = ? WHERE id = ?').run(cleanEmail, hashPassword(password), userId);
+  }
+
   removeAgentSite(userId: number, siteId: string): void {
     this.db.exec('BEGIN IMMEDIATE');
     try {

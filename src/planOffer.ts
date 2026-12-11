@@ -10,6 +10,8 @@ export interface PaidContext {
   contactEmail?: string;
   // Set only once the source is public; every open-source or self-host claim depends on it
   repoUrl?: string;
+  // Stripe keys are configured, so people can pay by card at /buy
+  cardCheckout?: boolean;
 }
 
 export function planOffer(

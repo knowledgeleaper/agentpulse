@@ -14,6 +14,8 @@ import { renderAgentsPage } from './agentsPage.ts';
 import { answerConfession, answerVerdict } from './caughtApi.ts';
 import { renderCaughtPage } from './caughtPage.ts';
 import { confessionsFor } from './confessions.ts';
+import { cardRoute } from './cardRoutes.ts';
+import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
 import { llmsTxt } from './llmsTxt.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
@@ -43,6 +45,7 @@ function paidContext(store: AnalyticsStore): PaidContext {
     publicUrl: (process.env.AGENTPULSE_PUBLIC_URL || 'https://useagentpulse.com').replace(/\/+$/, ''),
     contactEmail: process.env.AGENTPULSE_CONTACT_EMAIL?.trim() || undefined,
     repoUrl: process.env.AGENTPULSE_REPO_URL?.trim() || undefined,
+    cardCheckout: Boolean(stripeConfigFromEnv()),
   };
 }
 
@@ -592,6 +595,20 @@ export async function handleAnalyticsRequest(
     return;
   }
 
+  const stripe = stripeConfigFromEnv();
+  if (stripe && (pathname === '/buy' || pathname.startsWith('/buy/') || pathname === '/api/stripe/webhook')) {
+    const ctx = paidContext(store);
+    const handled = await cardRoute({
+      ctx,
+      stripe,
+      links: publicLinks(ctx),
+      headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
+      readBody: () => readBody(req),
+      sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),
+    }, req, res, pathname, url);
+    if (handled) return;
+  }
+
   if (req.method === 'GET' && pathname === '/agents') {
     const ctx = paidContext(store);
     const traceId = recordOwnRequest(store, req, pathname, 200);
@@ -634,6 +651,7 @@ export async function handleAnalyticsRequest(
         publicUrl: ctx.publicUrl,
         links: publicLinks(ctx),
         headTags: selfTrackerTags(traceId, ctx.publicUrl),
+        cardCheckout: ctx.cardCheckout,
       }));
       return;
     }

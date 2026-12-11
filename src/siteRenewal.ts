@@ -78,6 +78,7 @@ export async function planGate(
   if (!current || !isLapsed(current.paidUntil)) return { allowed: true, headers: {} };
   const outcome = await chargeRenewal(ctx, siteId, planParam, paymentHeader, requestPath,
     (label) => `Site '${siteId}''s plan lapsed on ${current.paidUntil}; events are still being collected. ` +
-      `Renew to read them: ${label}. Pay with a PAYMENT-SIGNATURE header, or POST ${renewPath(siteId)}`);
+      `Renew to read them: ${label}. Pay with a PAYMENT-SIGNATURE header, or POST ${renewPath(siteId)}` +
+      (ctx.cardCheckout ? `, or by card at ${ctx.publicUrl}/buy/renew?site=${encodeURIComponent(siteId)}` : ''));
   return outcome.paid ? { allowed: true, headers: outcome.headers } : { allowed: false, reply: outcome.reply };
 }

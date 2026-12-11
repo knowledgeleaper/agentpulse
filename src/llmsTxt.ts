@@ -36,8 +36,9 @@ All with \`Authorization: Bearer <token>\` and \`?siteId=my-site\` (optional \`w
 ${metrics}
 - \`GET ${u}/api/events?limit=50\`: the latest classified events.
 - \`GET ${u}/api/sessions?limit=20\`: recent browser sessions (30 idle minutes end one), each with its pages in order and time on page.
+- \`POST ${u}/api/tokens/rotate\`: swap the token you call with for a new one (returned once); the old one stops working at once. \`GET ${u}/api/tokens\` lists your tokens with when each was last used. Over MCP: the \`rotate_token\` tool.
 
-Or connect over MCP (Streamable HTTP) at \`${u}/mcp\` with the same \`Authorization: Bearer <token>\` header. Tools: \`list_sites\`, \`list_metrics\`, \`query_metric\`, \`get_overview\`, \`inspect_ai_readiness\`, \`list_sessions\`, \`list_recent_events\`. A token sees only its own sites; with one site, \`siteId\` can be left out. Claude Code: \`claude mcp add --transport http agentpulse ${u}/mcp --header "Authorization: Bearer <token>"\`.
+Or connect over MCP (Streamable HTTP) at \`${u}/mcp\` with the same \`Authorization: Bearer <token>\` header. Tools: \`list_sites\`, \`list_metrics\`, \`query_metric\`, \`get_overview\`, \`inspect_ai_readiness\`, \`list_sessions\`, \`list_recent_events\`, \`rotate_token\`. A token sees only its own sites; with one site, \`siteId\` can be left out. Claude Code: \`claude mcp add --transport http agentpulse ${u}/mcp --header "Authorization: Bearer <token>"\`.
 
 ## Are you an agent?
 

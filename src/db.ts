@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { apiTokensFor } from './apiTokens.ts';
 import { generateApiToken, generateSessionToken, hashPassword, hashToken, verifyPassword } from './auth.ts';
 import { classifyActor } from './classifier.ts';
 import { sourceTag } from './trafficSources.ts';
@@ -447,7 +448,9 @@ export class AnalyticsStore {
          WHERE t.token_hash = ?`
       )
       .get(tokenHash) as UserRow | undefined;
-    return row ? this.mapUserRow(row) : null;
+    if (!row) return null;
+    apiTokensFor(this.db).touch(tokenHash, token);
+    return this.mapUserRow(row);
   }
 
   private mapUserRow(row: UserRow): UserRecord {

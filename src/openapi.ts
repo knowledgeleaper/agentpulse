@@ -100,6 +100,14 @@ export function openapi(ctx: DiscoveryContext) {
           parameters: [siteIdParam, { name: 'limit', in: 'query', schema: { type: 'integer', maximum: 100, default: 20 } }, planParam],
           responses: { 200: json('{ siteId, sessions: [{ sessionId, actorType, started, durationSec, pageviews, steps }] }'), 401: unauthorized } },
       },
+      '/api/tokens/rotate': {
+        post: { operationId: 'rotateToken', summary: 'Replace the calling token with a new one (shown once); the old token stops working at once', security: BEARER_READ, description: BEARER_NOTE,
+          responses: { 201: json('{ token, revoked, note, mcp: { url, header } }'), 401: unauthorized } },
+      },
+      '/api/tokens': {
+        get: { operationId: 'listTokens', summary: 'Your API tokens by last four characters, with created and last-used times', security: BEARER_READ, description: BEARER_NOTE,
+          responses: { 200: json('{ tokens: [{ hint, createdAt, lastUsedAt }] }'), 401: unauthorized } },
+      },
       '/api/ingest': {
         post: { operationId: 'ingest', summary: 'Send events (browser, edge, MCP tool calls); one object or an array. Never charged, even after a plan lapses.', security: [],
           requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['surface', 'eventName'],

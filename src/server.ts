@@ -20,6 +20,7 @@ import { renderLandingPage } from './landingPage.ts';
 import { llmsTxt } from './llmsTxt.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
 import { userAccess } from './mcpScope.ts';
+import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
 import { openapi } from './openapi.ts';
@@ -281,10 +282,12 @@ function renderDashboardHtml(user: UserRecord): string {
       <button onclick="load()">Refresh</button>
       <button onclick="location.href='/docs'">Docs</button>
       <span class="sub">${safeEmail} (${user.role})</span>
+      <button onclick="newToken()">New API token</button>
       <button onclick="logout()">Logout</button>
     </div>
   </header>
   <main>
+    <section class="card" id="tokenBox" hidden><h2>New API token</h2><pre style="white-space:pre-wrap;word-break:break-all;margin:0 0 8px"></pre><p class="sub" style="margin:0"></p></section>
     <div class="grid-3" id="summary-cards"></div>
     <div class="grid-2">
       <section class="card">
@@ -353,6 +356,15 @@ function renderDashboardHtml(user: UserRecord): string {
       currentSiteId = siteId;
       await load();
     }
+    async function newToken() {
+      const box = document.getElementById('tokenBox');
+      const r = await fetch('/api/tokens/rotate', { method: 'POST', credentials: 'same-origin' });
+      const b = await r.json();
+      box.hidden = false;
+      box.querySelector('pre').textContent = r.ok ? b.token : b.error;
+      box.querySelector('p').textContent = r.ok ? 'Copy it now: it will not be shown again. ' + b.note : '';
+    }
+
     async function logout() {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
       location.href = '/login';
@@ -514,7 +526,7 @@ export async function handleAnalyticsRequest(
       ? MCP_METHOD_NOT_ALLOWED
       : !auth
         ? mcpUnauthorized(ctx.publicUrl)
-        : answerMcpPost(store, userAccess(store, auth.user, ctx.publicUrl), await readBody(req));
+        : answerMcpPost(store, userAccess(store, auth.user, ctx.publicUrl, rotationFor(store, auth, req)), await readBody(req));
     res.writeHead(reply.status, { 'access-control-allow-origin': '*', 'access-control-expose-headers': CORS_EXPOSE_HEADERS, ...reply.headers });
     res.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
     return;
@@ -669,6 +681,18 @@ export async function handleAnalyticsRequest(
       sendJson(res, 401, { error: 'Authentication required' });
       return;
     }
+  }
+
+  if (auth && req.method === 'POST' && pathname === '/api/tokens/rotate') {
+    const answer = answerRotate(store, auth, req, paidContext(store).publicUrl);
+    sendJson(res, answer.status, answer.body, { 'cache-control': 'no-store' });
+    return;
+  }
+
+  if (auth && req.method === 'GET' && pathname === '/api/tokens') {
+    const answer = answerListTokens(store, auth);
+    sendJson(res, answer.status, answer.body);
+    return;
   }
 
   if (req.method === 'GET' && pathname === '/api/sites') {

@@ -52,6 +52,9 @@ ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/buy">Get a hosted
 </dl>
 <p>It also flags pages that AI fetchers couldn't read: ones that returned 403 or 429 to them, or an empty shell that only fills in with JavaScript.</p>
 
+<h2>No Google account, no login</h2>
+<p>You don't need a Google account, or any account, to use it. A site comes with an API token, and that token is all you need for the API, the MCP server and the numbers. A dashboard password is optional. The tracker sets no cookies. If a token leaks, swap it for a new one: the old one stops working at once.</p>
+
 <h2>Setting it up</h2>
 <p>Add one script to your pages:</p>
 <pre><code>&lt;script defer src="${u}/tracker.js"

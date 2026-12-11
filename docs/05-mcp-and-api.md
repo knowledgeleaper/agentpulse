@@ -56,6 +56,18 @@ Exposed MCP tools:
 - `inspect_ai_readiness` — Surfaces HTTP `403`/`429` blocks, empty JS shells, and AI-to-human correlations.
 - `list_recent_events` — Returns recent raw events across Edge, JS, and MCP surfaces.
 
+## Rotating your API token
+
+Tokens don't expire. If one leaks (a committed `.mcp.json`, a shell history, a screenshot), replace it:
+
+```bash
+curl -X POST https://useagentpulse.com/api/tokens/rotate -H "Authorization: Bearer $TOKEN"
+```
+
+The response has the new token, shown once. The token you called with stops working immediately, so update your MCP configuration straight away. Over MCP, the `rotate_token` tool does the same. Signed in to the dashboard, **New API token** replaces all your tokens at once.
+
+`GET /api/tokens` lists your tokens by their last four characters, with when each was created and last used (to the hour), so you can spot one you no longer use.
+
 ## Instrumenting Your Own MCP Server
 
 Wrap any async MCP tool handler with `instrumentMcpTool` from `src/mcp.ts`:

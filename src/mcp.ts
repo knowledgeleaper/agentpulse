@@ -80,6 +80,11 @@ const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: 'rotate_token',
+    description: 'Replace the bearer token this connection uses. Returns a new token; the current one stops working immediately, so update your MCP configuration with the new token before the next call.',
+    inputSchema: { type: 'object', properties: {} },
+  },
 ];
 
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -122,8 +127,12 @@ export function handleMcpRequest(
 
     try {
       let data: unknown;
-      if (toolName !== 'list_sites' && toolName !== 'list_metrics') scope.assertReadable(siteId);
-      if (toolName === 'list_sites') {
+      if (toolName !== 'list_sites' && toolName !== 'list_metrics' && toolName !== 'rotate_token') scope.assertReadable(siteId);
+      if (toolName === 'rotate_token') {
+        if (!scope.rotateToken) throw new Error('This connection has no rotatable token (a server environment token, or a local stdio connection).');
+        const { token } = scope.rotateToken();
+        data = { token, note: 'Your previous token no longer works. Replace it in your MCP configuration now.' };
+      } else if (toolName === 'list_sites') {
         data = scope.sites();
       } else if (toolName === 'list_metrics') {
         data = Object.values(SEMANTIC_METRICS).map((m) => ({ name: m.name, description: m.description }));

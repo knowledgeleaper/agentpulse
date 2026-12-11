@@ -7,6 +7,8 @@ export interface McpScope {
   defaultSiteId(): string;
   // Throws with a message the calling agent can act on
   assertReadable(siteId: string): void;
+  // Present only when the caller authenticated with a database token it can replace
+  rotateToken?: () => { token: string; revoked: number };
 }
 
 export const fullAccess = (store: AnalyticsStore): McpScope => ({
@@ -15,10 +17,16 @@ export const fullAccess = (store: AnalyticsStore): McpScope => ({
   assertReadable: () => {},
 });
 
-export function userAccess(store: AnalyticsStore, user: UserRecord, publicUrl: string): McpScope {
+export function userAccess(
+  store: AnalyticsStore,
+  user: UserRecord,
+  publicUrl: string,
+  rotateToken?: () => { token: string; revoked: number }
+): McpScope {
   const sites = () => store.listSitesForUser(user);
   return {
     sites,
+    rotateToken,
     defaultSiteId: () => {
       const own = sites();
       return own.length === 1 ? own[0].siteId : 'default';

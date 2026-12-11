@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { getBearerToken, getSessionCookieToken } from './auth.ts';
 import type { AnalyticsStore } from './db.ts';
 import { buildEdgeEvent } from './edge.ts';
+import { trackerVersion } from './trackerScript.ts';
 import { sourceTag } from './trafficSources.ts';
 
 // AgentPulse measures its own public site. Only content requests are recorded: the beacons the tracker sends
@@ -65,5 +66,5 @@ export function recordOwnRequest(store: AnalyticsStore, req: IncomingMessage, pa
 
 export function selfTrackerTags(traceId: string | undefined, publicUrl: string): string {
   const trace = traceId ? `<meta name="agentpulse-trace" content="${traceId}">` : '';
-  return `${trace}<script defer src="/tracker.js" data-site="${selfSiteId()}" data-endpoint="${publicUrl}/api/ingest"></script>`;
+  return `${trace}<script defer src="/tracker.js?v=${trackerVersion}" data-site="${selfSiteId()}" data-endpoint="${publicUrl}/api/ingest"></script>`;
 }

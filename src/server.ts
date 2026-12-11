@@ -20,6 +20,7 @@ import { renderLandingPage } from './landingPage.ts';
 import { llmsTxt } from './llmsTxt.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
 import { userAccess } from './mcpScope.ts';
+import { trackerScript } from './trackerScript.ts';
 import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
@@ -87,8 +88,6 @@ function ingestCorsHeaders(req: IncomingMessage): Record<string, string> {
   return { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true', vary: 'Origin' };
 }
 
-const trackerScriptPath = fileURLToPath(new URL('./tracker.js', import.meta.url));
-const trackerScriptContent = readFileSync(trackerScriptPath, 'utf8');
 const faviconContent = readFileSync(fileURLToPath(new URL('./favicon.ico', import.meta.url)));
 
 function sendJson(
@@ -448,7 +447,7 @@ export async function handleAnalyticsRequest(
 
   if (req.method === 'GET' && pathname === '/tracker.js') {
     res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300' });
-    res.end(trackerScriptContent);
+    res.end(trackerScript);
     return;
   }
 

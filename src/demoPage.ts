@@ -1,3 +1,5 @@
+import { networksSection } from './networksSection.ts';
+import { STACKED_STYLES } from './stackedBars.ts';
 import { CHART_SCRIPT, CHART_STYLES, rankedBars, tableView, timelineChart } from './demoCharts.ts';
 import { DEMO_RANGES, type DemoData, type DemoRange } from './demoData.ts';
 import { escapeHtml, formatCount, publicPage, type PublicPageLinks } from './publicPage.ts';
@@ -102,6 +104,8 @@ ${data.sources.map((s) => `<tr><td>${escapeHtml(s.source)}</td><td class="num">$
 </tbody></table>
 <p class="small muted">From the referring site, or a <code>?ref=</code> or <code>utm_source</code> tag on the link. Lesser-known sites are grouped, since referrers are easy to fake.</p>
 
+${networksSection(data.networks, data.visits)}
+
 <h2>Most-read pages</h2>
 <table><thead><tr><th>Page</th><th class="num">Agents and bots</th><th class="num">People</th><th class="num">Unconfirmed</th></tr></thead><tbody>
 ${data.topPages.map((p) => `<tr><td><code>${escapeHtml(p.path)}</code></td><td class="num">${formatCount(p.agents)}</td><td class="num">${formatCount(p.people)}</td><td class="num">${formatCount(p.unconfirmed)}</td></tr>`).join('')}
@@ -120,7 +124,7 @@ ${data.readinessIssues.length
     current: '/demo',
     wide: true,
     links,
-    head: `<style>${CHART_STYLES}${PAGE_STYLES}</style>${headTags}`,
+    head: `<style>${CHART_STYLES}${STACKED_STYLES}${PAGE_STYLES}</style>${headTags}`,
     body: `${body}
 <p class="small muted" style="margin-top:2.5rem">Updated every minute; last at ${data.generatedAt.slice(11, 16)} UTC. Visits by the site's operator aren't counted. Read how visitors are classified, and where that goes wrong, in <a href="/docs/how-it-works">the docs</a>.</p>
 <script>${CHART_SCRIPT}</script>`,

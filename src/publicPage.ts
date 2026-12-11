@@ -1,4 +1,4 @@
-export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean }
+export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean; trial?: boolean }
 
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -28,7 +28,11 @@ a:hover { text-decoration-thickness: 2px; }
 header.site { display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 0; border-bottom: 1px solid var(--rule); margin-bottom: 2.5rem; }
 header.site .mark { display: flex; align-items: center; gap: .5rem; color: var(--ink); text-decoration: none; font-weight: 600; }
 header.site .mark img { width: 20px; height: 20px; }
-header.site nav { display: flex; gap: 1.1rem; margin-left: auto; font-size: .93rem; flex-wrap: wrap; }
+header.site nav { display: flex; align-items: center; gap: 1.1rem 1.75rem; margin-left: auto; font-size: .93rem; flex-wrap: wrap; justify-content: flex-end; }
+header.site nav .pages, header.site nav .account { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
+header.site nav .account { padding-left: 1.75rem; border-left: 1px solid var(--rule); }
+header.site nav a.try { color: var(--page); background: var(--accent); padding: .3rem .75rem; border-radius: 4px; font-weight: 600; }
+header.site nav a.try:hover, header.site nav a.try[aria-current] { color: var(--page); filter: brightness(1.08); }
 header.site nav a { color: var(--ink-2); text-decoration: none; }
 header.site nav a:hover, header.site nav a[aria-current] { color: var(--ink); }
 h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -.015em; font-weight: 650; margin: 0 0 1rem; }
@@ -50,17 +54,19 @@ dl.kinds dt { font-weight: 600; }
 dl.kinds dd { margin: 0; color: var(--ink-2); }
 footer.site { margin: 4rem 0 2rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); font-size: .88rem; color: var(--ink-2); display: flex; gap: 1.25rem; flex-wrap: wrap; }
 footer.site a { color: var(--ink-2); }
+@media (max-width: 720px) { header.site { flex-wrap: wrap; } header.site nav { margin-left: 0; justify-content: flex-start; } header.site nav .account { padding-left: 0; border-left: 0; } }
 @media (max-width: 560px) { h1 { font-size: 1.6rem; } dl.kinds { grid-template-columns: 1fr; } dl.kinds dd { margin-bottom: .5rem; } }
 `;
 
+const navLink = (href: string, label: string, current: string, cls = '') =>
+  `<a href="${escapeHtml(href)}"${cls ? ` class="${cls}"` : ''}${href === current ? ' aria-current="page"' : ''}>${label}</a>`;
+
+// Pages about the product on the left; account actions on the right. llms.txt and the source live in the footer
 function nav(current: string, links: PublicPageLinks): string {
-  const items: Array<[string, string]> = [['/demo', 'Live data'], ['/agents', 'Agents'], ['/caught', 'Bot test'], ['/docs', 'Docs'], ['/llms.txt', 'llms.txt']];
-  if (links.repoUrl) items.push([links.repoUrl, 'Source']);
-  if (links.cardCheckout) items.push(['/buy', 'Pricing']);
-  items.push(['/login', 'Sign in']);
-  return items
-    .map(([href, label]) => `<a href="${escapeHtml(href)}"${href === current ? ' aria-current="page"' : ''}>${label}</a>`)
-    .join('');
+  const pages: Array<[string, string]> = [['/demo', 'Live data'], ['/agents', 'Agents'], ['/caught', 'Bot test'], ['/docs', 'Docs']];
+  if (links.cardCheckout) pages.push(['/buy', 'Pricing']);
+  const account = navLink('/login', 'Sign in', current) + (links.trial ? navLink('/try', 'Try free', current, 'try') : '');
+  return `<span class="pages">${pages.map(([href, label]) => navLink(href, label, current)).join('')}</span><span class="account">${account}</span>`;
 }
 
 export function publicPage(opts: {
@@ -92,7 +98,7 @@ ${opts.head ?? ''}
 <main>
 ${opts.body}
 </main>
-<footer class="site">${source}<a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a>${contact}</footer>
+<footer class="site">${source}<a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a>${contact}</footer>
 </div>
 </body>
 </html>`;

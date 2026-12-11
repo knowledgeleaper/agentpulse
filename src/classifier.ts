@@ -1,4 +1,5 @@
 import { scoreAutomation } from './automationSigns.ts';
+import { lookupNetwork } from './networkLookup.ts';
 import { signedOperator } from './signedAgents.ts';
 import type { BehavioralSignals, ClassificationResult, IngestPayload } from './types.ts';
 
@@ -201,7 +202,7 @@ export function classifyActor(payload: IngestPayload): ClassificationResult {
   }
 
   // 3. Check for browser-use / computer-use agents executing JS
-  const agentCheck = scoreAutomation(ua, payload.behavior);
+  const agentCheck = scoreAutomation(ua, payload.behavior, { network: lookupNetwork(payload.ip), ranScript: payload.surface === 'web_js' });
   if (agentCheck.isAgent) {
     return {
       actorType: 'browser_agent',

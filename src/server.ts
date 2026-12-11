@@ -58,6 +58,7 @@ const publicLinks = (ctx: PaidContext): PublicPageLinks => ({
   repoUrl: ctx.repoUrl,
   contactEmail: ctx.contactEmail,
   cardCheckout: ctx.cardCheckout,
+  trial: selling(ctx.config) || Boolean(ctx.cardCheckout),
 });
 
 function paymentHeader(req: IncomingMessage): string | undefined {
@@ -161,6 +162,8 @@ function readBody(req: IncomingMessage): Promise<string> {
     req.on('error', reject);
   });
 }
+
+const higherLimitContact = (email?: string) => (email ? `email ${email}` : 'contact the operator');
 
 function extractClientIp(req: IncomingMessage): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -509,7 +512,7 @@ export async function handleAnalyticsRequest(
         // Checked after the rate limit, so a request turned away for speed doesn't use up the month
         const monthly = quota.take(targetSite, count);
         if (!monthly.allowed) {
-          sendJson(res, 429, { error: `Site '${targetSite}' has used its ${monthly.limit.toLocaleString('en-US')} events for this month. Events resume on the 1st; for a higher limit, contact us.` }, { 'retry-after': String(monthly.retryAfterSeconds), ...ingestHeaders });
+          sendJson(res, 429, { error: `Site '${targetSite}' has used its ${monthly.limit.toLocaleString('en-US')} events for this month. Events resume on the 1st; for a higher limit, ${higherLimitContact(paidContext(store).contactEmail)}.` }, { 'retry-after': String(monthly.retryAfterSeconds), ...ingestHeaders });
           return;
         }
       }

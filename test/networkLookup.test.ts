@@ -78,3 +78,25 @@ test('the refresh downloads this month, falls back to last month early on, and r
     useNetworkTables(null);
   }
 });
+
+test('the live-data page names data centres and busy networks, and groups home networks seen once or twice', async () => {
+  const dir = fixture();
+  useNetworkTables(await readDbipFiles(join(dir, 'dbip-country-lite-2026-12.csv.gz'), join(dir, 'dbip-asn-lite-2026-12.csv.gz')));
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const { networkBreakdown } = await import('../src/networkBreakdown.ts');
+    const view = (ip: string, ua: string, i: number) =>
+      store.ingest({ siteId: 's', surface: 'http_edge', eventName: 'pageview', path: `/${ip}/${i}`, ip, userAgent: ua });
+    view('3.4.5.6', 'GPTBot/1.1', 0);
+    view('81.2.69.10', 'curl/8', 0);
+    for (let i = 0; i < 3; i++) view('2a02:c7d::1', 'curl/8', i);
+    const n = networkBreakdown(store.db, 's', '2000-01-01');
+    assert.deepEqual(n.rows.map((r) => r.network), ['Sky UK Limited', 'Amazon.com, Inc.', 'Other networks']);
+    assert.equal(n.rows[1].dataCentre, true);
+    assert.equal(n.located, 5);
+    assert.equal(n.fromDataCentres, 1);
+  } finally {
+    useNetworkTables(null);
+    store.close();
+  }
+});

@@ -3,7 +3,7 @@ import { lookupNetwork } from './networkLookup.ts';
 
 const migrated = new WeakSet<DatabaseSync>();
 
-function migrate(db: DatabaseSync): void {
+export function ensureNetworkColumns(db: DatabaseSync): void {
   if (migrated.has(db)) return;
   const have = new Set((db.prepare('PRAGMA table_info(events)').all() as Array<{ name: string }>).map((c) => c.name));
   const columns: Record<string, string> = { country: 'TEXT', asn: 'INTEGER', network: 'TEXT', data_centre: 'INTEGER' };
@@ -13,7 +13,7 @@ function migrate(db: DatabaseSync): void {
 
 // Stores where the request came from, never the address itself; a merged row keeps what it already had
 export function recordNetwork(db: DatabaseSync, eventId: number, ip: string | undefined): void {
-  migrate(db);
+  ensureNetworkColumns(db);
   const found = lookupNetwork(ip);
   if (!found) return;
   db.prepare(

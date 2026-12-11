@@ -81,7 +81,7 @@ ${repoUrl ? `  <tr><td>Self-hosted</td><td>Free. <a href="${repoUrl}">MIT licens
   <tr><td>Hosted, monthly</td><td>$${monthly.usd} per site per 30 days</td></tr>
   <tr><td>Hosted, yearly</td><td>$${annual.usd} per site per 365 days</td></tr>
 </table>
-<p class="small muted">Every hosted plan includes up to 100,000 events a month per site. Need more? Ask.</p>
+<p class="small muted">Every hosted plan includes up to 100,000 events a month per site.${opts.links.contactEmail ? ` Need more? <a href="mailto:${escapeHtml(opts.links.contactEmail)}">Email us</a>.` : ''}</p>
 ${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a> (monthly or yearly), or let an agent pay in USDC over x402, below.</p>
 ` : ''}<p>There are no event limits on any plan. A per-site rate limit stops runaway scripts, and that's all. If a plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
 

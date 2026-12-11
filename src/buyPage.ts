@@ -10,7 +10,9 @@ form.buy label { display: grid; gap: .3rem; font-weight: 600; font-size: .93rem;
 form.buy label small { font-weight: 400; color: var(--ink-2); }
 form.buy input[type=text], form.buy input[type=email], form.buy input[type=password] { font: inherit; padding: .5rem .65rem; border: 1px solid var(--axis); border-radius: 4px; background: var(--surface); color: var(--ink); }
 form.buy fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .4rem; }
-form.buy fieldset label { display: flex; gap: .5rem; font-weight: 400; }
+form.buy fieldset:not(.choices) { gap: 1rem; }
+form.buy legend { padding: 0; margin-bottom: .2rem; }
+form.buy fieldset.choices label { display: flex; gap: .5rem; font-weight: 400; }
 form.buy button { justify-self: start; font: inherit; font-weight: 600; padding: .55rem 1.1rem; border-radius: 4px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
 .error { color: #b3261e; font-weight: 600; }
 `;
@@ -43,7 +45,7 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 <form class="buy" method="post" action="/buy">
 <input type="hidden" name="kind" value="${renewing ? 'renewal' : 'signup'}">
 ${siteFields(form, renewing)}
-<fieldset><legend class="small muted">Plan</legend>${planChoices(plans, form.plan)}</fieldset>
+<fieldset class="choices"><legend class="small muted">Plan</legend>${planChoices(plans, form.plan)}</fieldset>
 <button type="submit">Continue to payment</button>
 </form>
 <p class="small muted">Payment is handled by Stripe; card details never reach AgentPulse. Plans don't renew automatically. Paying in USDC instead? Agents and wallets can use <a href="/llms.txt">x402</a>, which also offers a $${plans.weekly.usd} weekly plan.</p>`;

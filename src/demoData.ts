@@ -1,3 +1,4 @@
+import { type NetworkBreakdown, networkBreakdown } from './networkBreakdown.ts';
 import type { AnalyticsStore } from './db.ts';
 import { buildOverviewReport } from './metrics.ts';
 import { arrivalsBySource, type SourceRow } from './trafficSources.ts';
@@ -20,6 +21,7 @@ export interface DemoData {
   agentShare: number;
   byActorType: Array<{ actorType: string; visits: number }>;
   namedAgents: Array<{ actorName: string; actorType: string; visits: number }>;
+  networks: NetworkBreakdown;
   timeline: Array<{ bucket: string; people: number; agents: number; unconfirmed: number }>;
   topPages: Array<{ path: string; people: number; agents: number; unconfirmed: number }>;
   sources: SourceRow[];
@@ -115,6 +117,7 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
     agentShare: visits ? (visits - people - unconfirmed) / visits : 0,
     byActorType,
     namedAgents,
+    networks: networkBreakdown(db, siteId, cutoff),
     timeline,
     topPages,
     sources: arrivalsBySource(store, siteId, cutoff, true).slice(0, 10),

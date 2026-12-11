@@ -1,5 +1,7 @@
 export type ActorType =
   | 'human'
+  // Looked like a browser at the server, but the page script never reported in
+  | 'unconfirmed_browser'
   | 'browser_agent'
   | 'ai_user_proxy'
   | 'ai_search_indexer'
@@ -17,6 +19,15 @@ export interface BehavioralSignals {
   scrollEvents?: number;
   dwellMs?: number;
   viewportMissing?: boolean;
+  pointerSamples?: number;
+  clicks?: number;
+  // Mouse presses where the cursor hadn't travelled to the spot
+  teleportClicks?: number;
+  softwareGl?: boolean;
+  // The User-Agent's Chrome version differs from the browser's own client hints: the User-Agent was rewritten
+  uaMismatch?: boolean;
+  impossibleWindow?: boolean;
+  noPlugins?: boolean;
   emptyShell?: boolean; // true if edge detected JS-only root with minimal text
   // Set only when the edge saw the request headers; null means the browser-sent Sec-Fetch-* header was absent
   secFetch?: { mode: string | null; dest: string | null };

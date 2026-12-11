@@ -48,7 +48,7 @@ flowchart LR
 
 ## Key Capabilities
 
-- **Multi-Actor Classification:** Separates `human`, `browser_agent`, `ai_user_proxy`, `ai_search_indexer`, `ai_trainer`, `mcp_client`, and `spoofed_or_scraper` in one unified stream.
+- **Multi-Actor Classification:** Separates `human`, `unconfirmed_browser`, `browser_agent`, `ai_user_proxy`, `ai_search_indexer`, `ai_trainer`, `mcp_client`, and `spoofed_or_scraper` in one unified stream.
 - **Edge + JS Trace Deduplication:** Merges server-side HTTP fetches and client-side JS pageviews via `traceId` instead of double-counting or hiding AI traffic in a disconnected "no-visit" silo.
 - **AI Readiness Diagnostics:** Flags `403`/`429` blocks and empty SPA JS shells (`<div id="root"></div>`) served to AI fetchers.
 - **Deterministic Semantic Layer + MCP:** Exposes versioned metrics to coding agents without LLM SQL hallucinations.

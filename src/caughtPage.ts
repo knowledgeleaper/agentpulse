@@ -48,8 +48,10 @@ const SCRIPT = `
   function show(v) {
     call.textContent = v.actorType === 'human' ? 'A person' : v.actorName;
     detail.textContent = v.actorType === 'human'
-      ? (v.ranJs ? 'Nothing gave you away. If you are a bot, you got past us: tell us below.' : 'So far you look like a browser, but the page script has not reported in yet.')
-      : 'Counted as: ' + v.kind + '. Caught.';
+      ? 'Nothing gave you away. If you are a bot, you got past us: tell us below.'
+      : v.actorType === 'unconfirmed_browser'
+        ? 'You look like a browser, but the page script has not reported in, so you are not counted as a person.'
+        : 'Counted as: ' + v.kind + '. Caught.';
   }
   function load(attempt) {
     fetch('/api/caught/verdict?trace=' + encodeURIComponent(trace)).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {

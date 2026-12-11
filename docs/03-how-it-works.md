@@ -25,14 +25,39 @@ flowchart TD
   IP_CHK -- Mismatch --> SPOOF["actor_type: spoofed_or_scraper"]
   IP_CHK -- Match / N/A --> BOT_CAT["ai_user_proxy / ai_search_indexer / ai_trainer"]
 
-  BOT_UA -- No --> BEHAV{"webdriver, headless,<br/>or low pointerEntropy?"}
+  BOT_UA -- No --> BEHAV{"Automation signs?<br/>(see below)"}
   BEHAV -- Yes --> BAGENT["actor_type: browser_agent"]
-  BEHAV -- No --> HUMAN["actor_type: human"]
+  BEHAV -- No --> JS{"Did the page<br/>script report in?"}
+  JS -- Yes --> HUMAN["actor_type: human"]
+  JS -- No --> UNCONF["actor_type: unconfirmed_browser"]
 
   HUMAN --> TRACE{"Existing row with<br/>same siteId + traceId?"}
   TRACE -- Yes --> MERGE["UPDATE row (merged_count + 1,<br/>enrich with JS behavior)"]
   TRACE -- No --> INSERT["INSERT new canonical event"]
 ```
+
+### People must run the page script
+
+A browser User-Agent at the server proves nothing: any script can send one, along with every header Chrome sends. So a page view only counts as a person (`human`) once the page script reports in from the browser. Until then, and if it never does, it's an `unconfirmed_browser`. Those are mostly bots; some are people who block scripts. Sites that only send server-side events, with no tracker on the page, will see their browser visitors as unconfirmed.
+
+### Automation signs
+
+The page script reports yes/no answers, never raw fingerprints. Each sign adds to a score, and two points make a `browser_agent`:
+
+| Sign | Points | What it catches |
+|---|---|---|
+| `navigator.webdriver` is set | 3 | Default Playwright, Puppeteer and Selenium |
+| `HeadlessChrome` in the User-Agent or client hints | 2–3 | Headless Chrome that hasn't been disguised |
+| Software graphics (SwiftShader, llvmpipe) | 2 | Headless browsers and servers without a GPU |
+| The User-Agent's Chrome version differs from the browser's own client hints | 2 | A rewritten User-Agent |
+| Mouse moves in straight lines (low pointer entropy, 10+ samples) | 2 | Scripted mouse paths |
+| Clicks where the cursor jumped to the spot instead of travelling there | 1 per click, up to 2 | Agents that click by coordinates |
+| A window bigger than the screen, or with no size | 1 | Virtual displays |
+| Desktop Chrome with no plugins | 1 | Stripped-down automation builds |
+
+The first page view is classified as the page loads, before anyone has moved the mouse. When the visitor leaves, the page script reports the mouse and click signs; if they show automation, that view is recounted as an agent. A view is never recounted the other way.
+
+A real browser driven by an agent, such as a computer-use agent working in someone's own Chrome, has none of the environment signs; only how it moves and clicks can give it away.
 
 ## 2. Privacy-Preserving Actor IDs
 

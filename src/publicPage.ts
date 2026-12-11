@@ -9,13 +9,13 @@ const STYLES = `
 :root {
   color-scheme: light;
   --page: #fbfaf8; --surface: #ffffff; --ink: #191919; --ink-2: #5f5f5f; --rule: #e7e5e1; --axis: #c2c2c2;
-  --accent: #1f6fd1; --agents: #257de0; --people: #8a8a8a; --code: #f3f1ed;
+  --accent: #1f6fd1; --agents: #257de0; --people: #8a8a8a; --unconfirmed: #d9730d; --code: #f3f1ed;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --page: #111111; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --rule: #2b2b2b; --axis: #474747;
-    --accent: #6aabf1; --agents: #338ced; --people: #7a7a7a; --code: #1c1c1c;
+    --accent: #6aabf1; --agents: #338ced; --people: #7a7a7a; --unconfirmed: #e08a2c; --code: #1c1c1c;
   }
 }
 * { box-sizing: border-box; }

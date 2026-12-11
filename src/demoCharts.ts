@@ -1,6 +1,6 @@
 import { escapeHtml, formatCount } from './publicPage.ts';
 
-export interface BarRow { label: string; value: number; agent: boolean; detail?: string }
+export interface BarRow { label: string; value: number; agent: boolean; unconfirmed?: boolean; detail?: string }
 
 export const CHART_STYLES = `
 .bars { list-style: none; margin: 0 0 1rem; padding: 0; }
@@ -13,6 +13,7 @@ export const CHART_STYLES = `
 .bars li:hover .bar, .bars li:focus .bar { opacity: .75; }
 .is-agent { background: var(--agents); }
 .is-people { background: var(--people); }
+.is-unconfirmed { background: var(--unconfirmed); }
 .legend { display: flex; gap: 1.25rem; font-size: .85rem; color: var(--ink-2); margin: 0 0 .5rem; }
 .legend span { display: inline-flex; align-items: center; gap: .4rem; }
 .key-line { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
@@ -41,7 +42,7 @@ export function rankedBars(rows: BarRow[], total: number): string {
       const tip = `${formatCount(r.value)} · ${share}% of visits`;
       return `<li tabindex="0" data-tip-title="${escapeHtml(r.label)}" data-tip-value="${escapeHtml(tip)}">
 <span class="name">${escapeHtml(r.label)}${r.detail ? `<small>${escapeHtml(r.detail)}</small>` : ''}</span>
-<span class="track"><span class="bar ${r.agent ? 'is-agent' : 'is-people'}" style="width:calc((100% - 4rem) * ${(r.value / max).toFixed(4)})"></span><span class="value">${formatCount(r.value)}</span></span>
+<span class="track"><span class="bar ${r.unconfirmed ? 'is-unconfirmed' : r.agent ? 'is-agent' : 'is-people'}" style="width:calc((100% - 4rem) * ${(r.value / max).toFixed(4)})"></span><span class="value">${formatCount(r.value)}</span></span>
 </li>`;
     })
     .join('')}</ul>`;
@@ -65,12 +66,19 @@ function niceMax(value: number): { max: number; step: number } {
 
 const compact = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}K` : formatCount(n));
 
-export interface TimelinePoint { bucket: string; people: number; agents: number }
+export interface TimelinePoint { bucket: string; people: number; agents: number; unconfirmed: number }
+
+type SeriesKey = 'agents' | 'people' | 'unconfirmed';
+const SERIES: Array<{ key: SeriesKey; label: string; end: string; color: string }> = [
+  { key: 'agents', label: 'Agents and bots', end: 'Agents', color: 'var(--agents)' },
+  { key: 'people', label: 'People', end: 'People', color: 'var(--people)' },
+  { key: 'unconfirmed', label: 'Unconfirmed browsers', end: 'Unconfirmed', color: 'var(--unconfirmed)' },
+];
 
 export function timelineChart(points: TimelinePoint[], byHour: boolean): string {
   const W = 680, H = 230, left = 40, right = 64, top = 10, bottom = 26;
   const plotW = W - left - right, plotH = H - top - bottom;
-  const { max, step } = niceMax(Math.max(...points.map((p) => Math.max(p.people, p.agents)), 0));
+  const { max, step } = niceMax(Math.max(...points.map((p) => Math.max(p.people, p.agents, p.unconfirmed)), 0));
   const x = (i: number) => left + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
   const y = (v: number) => top + plotH - (v / max) * plotH;
 
@@ -90,27 +98,31 @@ export function timelineChart(points: TimelinePoint[], byHour: boolean): string 
     .join('');
 
   const last = points.length - 1;
-  const coords = (key: 'people' | 'agents', from: number, to: number) =>
+  const coords = (key: SeriesKey, from: number, to: number) =>
     points.slice(from, to + 1).map((p, i) => `${x(from + i)},${y(p[key])}`).join(' ');
   // The current bucket is still filling, so its segment is dashed rather than read as a drop
-  const line = (key: 'people' | 'agents', color: string) =>
+  const line = (key: SeriesKey, color: string) =>
     `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${coords(key, 0, Math.max(0, last - 1))}"/>` +
     (last > 0 ? `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" points="${coords(key, last - 1, last)}"/>` : '');
-  const endDot = (key: 'people' | 'agents', color: string) =>
+  const endDot = (key: SeriesKey, color: string) =>
     `<circle cx="${x(last)}" cy="${y(points[last][key])}" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2"/>`;
-  const ya = y(points[last].agents), yp = y(points[last].people);
-  // Two end labels that would overlap are dropped; the legend above still names both lines
-  const endLabels = Math.abs(ya - yp) >= 14
-    ? `<text class="end" x="${x(last) + 10}" y="${ya + 4}">Agents</text><text class="end" x="${x(last) + 10}" y="${yp + 4}">People</text>`
-    : '';
+  // End labels that would overlap one already placed are dropped; the legend above still names every line
+  const placed: number[] = [];
+  const endLabels = SERIES.map((s) => ({ s, at: y(points[last][s.key]) }))
+    .sort((a, b) => a.at - b.at)
+    .filter(({ at }) => (placed.every((p) => Math.abs(p - at) >= 14) ? placed.push(at) > 0 : false))
+    .map(({ s, at }) => `<text class="end" x="${x(last) + 10}" y="${at + 4}">${s.end}</text>`)
+    .join('');
+  // Drawn back to front, so the agents line, the one this page is about, sits on top
+  const drawn = [...SERIES].reverse();
 
   const data = escapeHtml(JSON.stringify({ byHour, points }));
-  return `<div class="legend"><span><i class="key-line" style="background:var(--agents)"></i>Agents and bots</span><span><i class="key-line" style="background:var(--people)"></i>People</span></div>
+  return `<div class="legend">${SERIES.map((s) => `<span><i class="key-line" style="background:${s.color}"></i>${s.label}</span>`).join('')}</div>
 <div class="chart" data-timeline="${data}" data-left="${left}" data-plotw="${plotW}" data-w="${W}">
-<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits per ${byHour ? 'hour' : 'day'}, agents and people">
+<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits per ${byHour ? 'hour' : 'day'}: agents and bots, people, and unconfirmed browsers">
 ${grid.join('')}${xLabels}
 <line class="cross" x1="0" x2="0" y1="${top}" y2="${top + plotH}"/>
-${line('people', 'var(--people)')}${line('agents', 'var(--agents)')}${endDot('people', 'var(--people)')}${endDot('agents', 'var(--agents)')}${endLabels}
+${drawn.map((s) => line(s.key, s.color)).join('')}${drawn.map((s) => endDot(s.key, s.color)).join('')}${endLabels}
 <rect class="hit" x="${left}" y="${top}" width="${plotW}" height="${plotH}" fill="transparent"/>
 </svg></div>`;
 }
@@ -161,7 +173,8 @@ export const CHART_SCRIPT = `
       cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.style.visibility = 'visible';
       const p = points[i];
       const when = document.createElement('div'); when.className = 'when'; when.textContent = fmt(p.bucket) + (i === points.length - 1 ? ' (so far)' : '');
-      tip.replaceChildren(when, row('var(--agents)', p.agents.toLocaleString(), 'agents and bots'), row('var(--people)', p.people.toLocaleString(), 'people'));
+      tip.replaceChildren(when, row('var(--agents)', p.agents.toLocaleString(), 'agents and bots'), row('var(--people)', p.people.toLocaleString(), 'people'),
+        row('var(--unconfirmed)', p.unconfirmed.toLocaleString(), 'unconfirmed browsers'));
       tip.style.visibility = 'visible';
       place(box.left + window.scrollX + cx * (box.width / W), e.pageY);
     });

@@ -18,7 +18,7 @@ AgentPulse starts from a different premise: **Edge HTTP, Browser JS, and MCP too
 | **Runtime & Setup** | PHP + MySQL/MariaDB + cron archiving | Elixir/Postgres/ClickHouse or Next.js/Postgres | **Single Node 26 process + embedded SQLite WAL** |
 | **Non-JS AI Fetchers** | Requires external Cloudflare/server log pipelines | Missed completely by JS snippet | **First-class Edge helper (`buildEdgeEvent`)** |
 | **AI vs. Human Metrics** | Disjointed "no-visit mode" separate tables | Not modeled | **Unified `events` stream + `traceId` merge** |
-| **Browser-Use Agents** | Often miscounted as human or blocked | Miscounted as human | **Detected via `webdriver` + pointer entropy** |
+| **Browser-Use Agents** | Often miscounted as human or blocked | Miscounted as human | **Detected from automation signs, mouse movement and click behaviour** |
 | **MCP Server Telemetry** | None | None | **Native `instrumentMcpTool` + `mcp_call` tracking** |
 | **AI Analyst Querying** | Dashboard UI / raw SQL exports | API / third-party wrappers | **Built-in Semantic Metric Layer + Stdio MCP** |
 

@@ -161,9 +161,32 @@ function scoreBrowserAgentSignals(ua: string, behavior?: BehavioralSignals): {
     score += 1;
     reasons.push('missing_viewport');
   }
-  if (typeof behavior?.pointerEntropy === 'number' && behavior.pointerEntropy < 0.08) {
+  // Too few samples says nothing about how the mouse moves
+  const enoughPointer = behavior?.pointerSamples === undefined || behavior.pointerSamples >= 10;
+  if (typeof behavior?.pointerEntropy === 'number' && behavior.pointerEntropy < 0.08 && enoughPointer) {
     score += 2;
     reasons.push('low_pointer_entropy');
+  }
+  if (behavior?.softwareGl) {
+    score += 2;
+    reasons.push('software_renderer');
+  }
+  if (behavior?.uaMismatch) {
+    score += 2;
+    reasons.push('rewritten_user_agent');
+  }
+  if (behavior?.impossibleWindow) {
+    score += 1;
+    reasons.push('impossible_window');
+  }
+  if (behavior?.noPlugins) {
+    score += 1;
+    reasons.push('no_plugins');
+  }
+  const teleports = behavior?.teleportClicks ?? 0;
+  if (teleports > 0) {
+    score += teleports >= 2 ? 2 : 1;
+    reasons.push('teleport_clicks');
   }
 
   return { isAgent: score >= 2, reasons };
@@ -278,13 +301,13 @@ export function classifyActor(payload: IngestPayload): ClassificationResult {
     return { actorType: 'generic_bot', actorName: 'Browser-Impersonator', confidence: 0.8, reasons };
   }
 
-  // 6. Plain HTTP edge hit with standard browser UA (could be pre-JS hydration or non-JS scraper)
+  // 6. A browser User-Agent at the server only. Anything can send one, so it isn't a person until the page script reports in
   if (ua.includes('Mozilla/')) {
     reasons.push('http_browser_ua_pending_js');
     return {
-      actorType: 'human',
+      actorType: 'unconfirmed_browser',
       actorName: detectBrowserName(ua),
-      confidence: 0.65,
+      confidence: 0.5,
       reasons,
     };
   }

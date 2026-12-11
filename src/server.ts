@@ -265,6 +265,7 @@ function renderDashboardHtml(user: UserRecord): string {
     .pill.human { color: var(--green); border-color: rgba(63,185,80,.4); }
     .pill.ai_user_proxy, .pill.mcp_client { color: var(--accent); border-color: rgba(88,166,255,.4); }
     .pill.browser_agent, .pill.ai_search_indexer { color: var(--amber); border-color: rgba(210,153,34,.4); }
+    .pill.unconfirmed_browser { color: var(--muted); }
     .pill.spoofed_or_scraper, .pill.ai_trainer { color: var(--red); border-color: rgba(248,81,73,.4); }
     .empty { color: var(--muted); font-size: 13px; }
   </style>

@@ -3,7 +3,8 @@ import { DEMO_RANGES, type DemoData, type DemoRange } from './demoData.ts';
 import { escapeHtml, formatCount, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 export const ACTOR_LABELS: Record<string, { label: string; detail: string }> = {
-  human: { label: 'People', detail: 'A real browser, with human-looking input' },
+  human: { label: 'People', detail: 'A real browser that ran the page script, with nothing automated about it' },
+  unconfirmed_browser: { label: 'Unconfirmed browsers', detail: 'Looked like a browser but never ran the page script: mostly bots, some people blocking scripts' },
   ai_user_proxy: { label: 'AI assistants', detail: 'Fetching a page for someone, e.g. ChatGPT-User' },
   ai_search_indexer: { label: 'AI search indexers', detail: 'e.g. OAI-SearchBot, PerplexityBot' },
   ai_trainer: { label: 'AI training crawlers', detail: 'e.g. GPTBot, ClaudeBot, CCBot' },
@@ -56,7 +57,7 @@ export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags:
   const byHour = range.bucket === 'hour';
 
   const breakdown = data.byActorType.map((r) => ({
-    label: actorLabel(r.actorType), detail: ACTOR_LABELS[r.actorType]?.detail, value: r.visits, agent: r.actorType !== 'human',
+    label: actorLabel(r.actorType), detail: ACTOR_LABELS[r.actorType]?.detail, value: r.visits, agent: r.actorType !== 'human', unconfirmed: r.actorType === 'unconfirmed_browser',
   }));
   const agents = data.namedAgents.map((a) => ({ label: a.actorName, detail: actorLabel(a.actorType), value: a.visits, agent: true }));
 
@@ -67,17 +68,18 @@ export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags:
 <p class="lede">This is AgentPulse measuring its own site, live. Every request to the pages, docs, <code>llms.txt</code> and the OpenAPI spec is recorded at the server, so the AI fetchers that never run JavaScript are counted too.</p>
 ${rangePicker(data.range)}
 <p class="hero">${share}%</p>
-<p class="muted">of ${formatCount(data.visits)} visits in the ${range.label.toLowerCase()} came from agents and bots rather than people. That's a floor: anything that looks like a browser counts as a person unless it gives itself away.</p>
+<p class="muted">of ${formatCount(data.visits)} visits in the ${range.label.toLowerCase()} came from agents and bots. Another ${Math.round((data.unconfirmed / data.visits) * 100)}% looked like browsers but never ran the page script, so they aren't counted as people: most are bots, some are people who block scripts.</p>
 <div class="stats">
-  <div><span>People</span><strong>${formatCount(data.people)}</strong><small>${formatCount(data.peopleConfirmed)} ran the page script</small></div>
+  <div><span>People</span><strong>${formatCount(data.people)}</strong><small>ran the page script</small></div>
   <div><span>Agents and bots</span><strong>${formatCount(data.agents)}</strong></div>
+  <div><span>Unconfirmed browsers</span><strong>${formatCount(data.unconfirmed)}</strong><small>never ran it</small></div>
   <div><span>People's sessions</span><strong>${formatCount(data.humanSessions.sessions)}</strong></div>
   <div><span>Average session</span><strong>${duration(data.humanSessions.avgDurationSec)}</strong></div>
 </div>
 
 <h2>Visits per ${byHour ? 'hour (UTC)' : 'day'}</h2>
 ${timelineChart(data.timeline, byHour)}
-${tableView('Visits over time', [byHour ? 'Hour (UTC)' : 'Day', 'Agents and bots', 'People'], data.timeline.map((p) => [p.bucket.replace('T', ' ') + (byHour ? ':00' : ''), p.agents, p.people]))}
+${tableView('Visits over time', [byHour ? 'Hour (UTC)' : 'Day', 'Agents and bots', 'People', 'Unconfirmed browsers'], data.timeline.map((p) => [p.bucket.replace('T', ' ') + (byHour ? ':00' : ''), p.agents, p.people, p.unconfirmed]))}
 
 <div class="cols">
 <section>
@@ -95,14 +97,14 @@ ${agents.length ? tableView('Agents', ['Agent', 'Visits'], data.namedAgents.map(
 </div>
 
 <h2>Where visits came from</h2>
-<table><thead><tr><th>Source</th><th class="num">Agents and bots</th><th class="num">People</th></tr></thead><tbody>
-${data.sources.map((s) => `<tr><td>${escapeHtml(s.source)}</td><td class="num">${formatCount(s.agents)}</td><td class="num">${formatCount(s.people)}</td></tr>`).join('')}
+<table><thead><tr><th>Source</th><th class="num">Agents and bots</th><th class="num">People</th><th class="num">Unconfirmed</th></tr></thead><tbody>
+${data.sources.map((s) => `<tr><td>${escapeHtml(s.source)}</td><td class="num">${formatCount(s.agents)}</td><td class="num">${formatCount(s.people)}</td><td class="num">${formatCount(s.unconfirmed)}</td></tr>`).join('')}
 </tbody></table>
 <p class="small muted">From the referring site, or a <code>?ref=</code> or <code>utm_source</code> tag on the link. Lesser-known sites are grouped, since referrers are easy to fake.</p>
 
 <h2>Most-read pages</h2>
-<table><thead><tr><th>Page</th><th class="num">Agents and bots</th><th class="num">People</th></tr></thead><tbody>
-${data.topPages.map((p) => `<tr><td><code>${escapeHtml(p.path)}</code></td><td class="num">${formatCount(p.agents)}</td><td class="num">${formatCount(p.people)}</td></tr>`).join('')}
+<table><thead><tr><th>Page</th><th class="num">Agents and bots</th><th class="num">People</th><th class="num">Unconfirmed</th></tr></thead><tbody>
+${data.topPages.map((p) => `<tr><td><code>${escapeHtml(p.path)}</code></td><td class="num">${formatCount(p.agents)}</td><td class="num">${formatCount(p.people)}</td><td class="num">${formatCount(p.unconfirmed)}</td></tr>`).join('')}
 </tbody></table>
 
 <h2>Pages AI couldn't read</h2>

@@ -15,7 +15,7 @@ export function verdictFor(store: AnalyticsStore, siteId: string, traceId: strin
   return {
     actorType: row.actorType,
     // Which checks fired stays private: telling a bot why it was caught teaches it what to change
-    actorName: row.actorType === 'human' ? 'Person' : row.actorName,
+    actorName: row.actorType === 'human' ? 'Person' : row.actorType === 'unconfirmed_browser' ? 'An unconfirmed browser' : row.actorName,
     surface: row.surface,
     kind: ACTOR_LABELS[row.actorType]?.label ?? row.actorType,
     ranJs: row.surface === 'web_js',

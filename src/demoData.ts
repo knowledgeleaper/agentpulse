@@ -15,13 +15,13 @@ export interface DemoData {
   generatedAt: string;
   visits: number;
   people: number;
-  peopleConfirmed: number;
+  unconfirmed: number;
   agents: number;
   agentShare: number;
   byActorType: Array<{ actorType: string; visits: number }>;
   namedAgents: Array<{ actorName: string; actorType: string; visits: number }>;
-  timeline: Array<{ bucket: string; people: number; agents: number }>;
-  topPages: Array<{ path: string; people: number; agents: number }>;
+  timeline: Array<{ bucket: string; people: number; agents: number; unconfirmed: number }>;
+  topPages: Array<{ path: string; people: number; agents: number; unconfirmed: number }>;
   sources: SourceRow[];
   humanSessions: { sessions: number; pagesPerSession: number; avgDurationSec: number };
   readinessIssues: Array<{ path: string; issue: string; count: number }>;
@@ -34,6 +34,9 @@ export const parseRange = (value: string | null): DemoRange => (value === '24h' 
 
 // A visit is a pageview (edge fetch and browser pageview merged by traceId); page_exit and custom events don't count
 const VISITS = "site_id = ? AND timestamp >= ? AND event_name = 'pageview'";
+// Three groups: people (ran the page script), unconfirmed browsers (never did), and agents and bots (everything else)
+const SPLIT = `SUM(actor_type = 'human') AS people, SUM(actor_type = 'unconfirmed_browser') AS unconfirmed,
+  SUM(actor_type NOT IN ('human', 'unconfirmed_browser')) AS agents`;
 
 function bucketKeys(range: DemoRange, now: number): string[] {
   const { hours, bucket } = DEMO_RANGES[range];
@@ -53,9 +56,7 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
     .prepare(`SELECT actor_type AS actorType, COUNT(*) AS visits FROM events WHERE ${VISITS} GROUP BY actor_type ORDER BY visits DESC`)
     .all(siteId, cutoff) as Array<{ actorType: string; visits: number }>;
   const people = byActorType.find((r) => r.actorType === 'human')?.visits ?? 0;
-  const { confirmed } = db
-    .prepare(`SELECT COUNT(*) AS confirmed FROM events WHERE ${VISITS} AND actor_type = 'human' AND surface = 'web_js'`)
-    .get(siteId, cutoff) as { confirmed: number };
+  const unconfirmed = byActorType.find((r) => r.actorType === 'unconfirmed_browser')?.visits ?? 0;
   const visits = byActorType.reduce((n, r) => n + r.visits, 0);
 
   const namedAgents = db
@@ -63,32 +64,33 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
       // A client the classifier doesn't recognise names itself, so a public page groups those rather than print them
       `SELECT CASE WHEN props_json LIKE '%unrecognized_non_browser%' THEN 'Unidentified clients' ELSE actor_name END AS actorName,
               actor_type AS actorType, COUNT(*) AS visits FROM events
-       WHERE ${VISITS} AND actor_type != 'human' GROUP BY 1, 2 ORDER BY visits DESC LIMIT 12`
+       WHERE ${VISITS} AND actor_type NOT IN ('human', 'unconfirmed_browser') GROUP BY 1, 2 ORDER BY visits DESC LIMIT 12`
     )
     .all(siteId, cutoff) as DemoData['namedAgents'];
 
   const width = bucket === 'hour' ? 13 : 10;
   const rows = db
     .prepare(
-      `SELECT substr(timestamp, 1, ${width}) AS bucket, SUM(actor_type = 'human') AS people, SUM(actor_type != 'human') AS agents
+      `SELECT substr(timestamp, 1, ${width}) AS bucket, ${SPLIT}
        FROM events WHERE ${VISITS} GROUP BY bucket`
     )
-    .all(siteId, cutoff) as Array<{ bucket: string; people: number; agents: number }>;
+    .all(siteId, cutoff) as Array<{ bucket: string; people: number; agents: number; unconfirmed: number }>;
   const byBucket = new Map(rows.map((r) => [r.bucket, r]));
   const timeline = bucketKeys(range, now).map((key) => ({
     bucket: key,
     people: byBucket.get(key)?.people ?? 0,
     agents: byBucket.get(key)?.agents ?? 0,
+    unconfirmed: byBucket.get(key)?.unconfirmed ?? 0,
   }));
 
   const topPages = db
     .prepare(
       `SELECT CASE WHEN instr(path, '?') > 0 THEN substr(path, 1, instr(path, '?') - 1) ELSE path END AS page,
-              SUM(actor_type = 'human') AS people, SUM(actor_type != 'human') AS agents FROM events
-       WHERE ${VISITS} GROUP BY page ORDER BY people + agents DESC LIMIT 10`
+              ${SPLIT} FROM events
+       WHERE ${VISITS} GROUP BY page ORDER BY people + agents + unconfirmed DESC LIMIT 10`
     )
     .all(siteId, cutoff)
-    .map((r) => ({ path: String(r.page), people: Number(r.people), agents: Number(r.agents) }));
+    .map((r) => ({ path: String(r.page), people: Number(r.people), agents: Number(r.agents), unconfirmed: Number(r.unconfirmed) }));
 
   const session = db
     .prepare(
@@ -108,9 +110,9 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
     generatedAt: new Date(now).toISOString(),
     visits,
     people,
-    peopleConfirmed: confirmed,
-    agents: visits - people,
-    agentShare: visits ? (visits - people) / visits : 0,
+    unconfirmed,
+    agents: visits - people - unconfirmed,
+    agentShare: visits ? (visits - people - unconfirmed) / visits : 0,
     byActorType,
     namedAgents,
     timeline,

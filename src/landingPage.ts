@@ -42,7 +42,8 @@ ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/buy">Get a hosted
 ` : ''}
 <h2>What it tells apart</h2>
 <dl class="kinds">
-  <dt>People</dt><dd>A real browser with human-looking input.</dd>
+  <dt>People</dt><dd>A real browser that ran the page script, with nothing automated about it.</dd>
+  <dt>Unconfirmed browsers</dt><dd>Requests that look like a browser but never run the page script. Mostly bots, so they aren't counted as people.</dd>
   <dt>AI assistants</dt><dd>Pages fetched on someone's behalf: ChatGPT-User, Claude-User, Perplexity-User.</dd>
   <dt>AI search indexers</dt><dd>OAI-SearchBot, PerplexityBot, Claude-SearchBot.</dd>
   <dt>Training crawlers</dt><dd>GPTBot, ClaudeBot, CCBot, Google-Extended.</dd>
@@ -88,7 +89,7 @@ ${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a> (monthly 
 <h2>Where it falls short</h2>
 <ul class="plain">
   <li>AI fetchers are recognised mainly by user agent. Network checks cover only a few providers, so a scraper can still pass as ChatGPT-User elsewhere.</li>
-  <li>Spotting browser agents is a heuristic, based on the webdriver flag and how the pointer moves. A careful agent can look human.</li>
+  <li>Spotting browser agents is a heuristic: automation flags, headless giveaways, and how the mouse moves and clicks. An agent driving a real browser carefully can still look human. <a href="/caught">We test this ourselves</a>.</li>
   <li>Everything is one SQLite file. That's plenty for most sites; a very large one would want something else.</li>
 </ul>
 <p>Read ${repoUrl ? `<a href="${repoUrl}">the source</a>, ` : ''}<a href="/docs">the docs</a>, or <a href="/demo">this site's own numbers</a>.</p>

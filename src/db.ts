@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { apiTokensFor } from './apiTokens.ts';
 import { generateApiToken, generateSessionToken, hashPassword, hashToken, verifyPassword } from './auth.ts';
 import { classifyActor } from './classifier.ts';
+import { recountViewOnExit } from './exitReclassification.ts';
 import { sourceTag } from './trafficSources.ts';
 import type {
   ActorType,
@@ -582,6 +583,7 @@ export class AnalyticsStore {
         classification.confidence,
         JSON.stringify(enrichedProps)
       );
+    recountViewOnExit(this.db, siteId, payload, classification);
 
     return this.getById(Number(result.lastInsertRowid))!;
   }

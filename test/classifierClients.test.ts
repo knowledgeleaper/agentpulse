@@ -7,11 +7,10 @@ const chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.
 const edge = (userAgent: string, secFetch?: { mode?: string; dest?: string }) =>
   classifyActor(buildEdgeEvent({ method: 'GET', path: '/', statusCode: 200, userAgent, secFetch }).payload);
 
-test('a browser user agent without fetch metadata is an impostor; with it, a pending person', () => {
+test('a browser user agent without fetch metadata is an impostor; with it, an unconfirmed browser until the page script reports in', () => {
   assert.deepEqual([edge(chrome, {}).actorType, edge(chrome, {}).actorName], ['generic_bot', 'Browser-Impersonator']);
-  assert.equal(edge(chrome, { mode: 'navigate', dest: 'document' }).actorType, 'human');
-  // Edge integrations that don't pass the headers keep the old behaviour
-  assert.equal(edge(chrome).actorType, 'human');
+  assert.equal(edge(chrome, { mode: 'navigate', dest: 'document' }).actorType, 'unconfirmed_browser');
+  assert.equal(edge(chrome).actorType, 'unconfirmed_browser');
 });
 
 test('link previews, feed readers, monitors and HTTP libraries are named', () => {

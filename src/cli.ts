@@ -2,6 +2,7 @@ import { AnalyticsStore } from './db.ts';
 import { buildEdgeEvent } from './edge.ts';
 import { startStdioMcpServer } from './mcp.ts';
 import { buildOverviewReport, querySemanticMetric } from './metrics.ts';
+import { loadHostedSigns } from './hostedSigns.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
 import { createAnalyticsServer } from './server.ts';
 
@@ -26,6 +27,8 @@ if (command === 'serve') {
   if (bootstrapped) {
     console.log(`Bootstrapped initial owner account: ${bootstrapped.email}`);
   }
+  const hosted = await loadHostedSigns();
+  console.log(`Automation checks: open${hosted ? ` + ${hosted} hosted` : ' only'}`);
   const server = createAnalyticsServer(store);
   server.listen(port, () => {
     console.log(`AgentPulse listening on http://localhost:${port} (db: ${dbPath})`);

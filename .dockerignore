@@ -9,3 +9,4 @@ test
 .DS_Store
 test-*.js
 test-*.cjs
+private

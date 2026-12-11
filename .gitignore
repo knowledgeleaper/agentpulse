@@ -15,3 +15,7 @@ node_modules/
 .idea/
 .vscode/
 ._*
+
+# Hosted-only detection (its own private repo) and the server-side compose override that mounts it
+private/
+compose.override.yml

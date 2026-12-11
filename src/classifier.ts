@@ -1,3 +1,4 @@
+import { scoreAutomation } from './automationSigns.ts';
 import { signedOperator } from './signedAgents.ts';
 import type { BehavioralSignals, ClassificationResult, IngestPayload } from './types.ts';
 
@@ -138,60 +139,6 @@ function detectBrowserName(ua: string): string {
   return 'Browser';
 }
 
-function scoreBrowserAgentSignals(ua: string, behavior?: BehavioralSignals): {
-  isAgent: boolean;
-  reasons: string[];
-} {
-  const reasons: string[] = [];
-  let score = 0;
-
-  if (/HeadlessChrome|Playwright|Puppeteer|Selenium/i.test(ua)) {
-    score += 3;
-    reasons.push('headless_ua');
-  }
-  if (behavior?.webdriver) {
-    score += 3;
-    reasons.push('navigator_webdriver');
-  }
-  if (behavior?.headless) {
-    score += 2;
-    reasons.push('headless_signal');
-  }
-  if (behavior?.viewportMissing) {
-    score += 1;
-    reasons.push('missing_viewport');
-  }
-  // Too few samples says nothing about how the mouse moves
-  const enoughPointer = behavior?.pointerSamples === undefined || behavior.pointerSamples >= 10;
-  if (typeof behavior?.pointerEntropy === 'number' && behavior.pointerEntropy < 0.08 && enoughPointer) {
-    score += 2;
-    reasons.push('low_pointer_entropy');
-  }
-  if (behavior?.softwareGl) {
-    score += 2;
-    reasons.push('software_renderer');
-  }
-  if (behavior?.uaMismatch) {
-    score += 2;
-    reasons.push('rewritten_user_agent');
-  }
-  if (behavior?.impossibleWindow) {
-    score += 1;
-    reasons.push('impossible_window');
-  }
-  if (behavior?.noPlugins) {
-    score += 1;
-    reasons.push('no_plugins');
-  }
-  const teleports = behavior?.teleportClicks ?? 0;
-  if (teleports > 0) {
-    score += teleports >= 2 ? 2 : 1;
-    reasons.push('teleport_clicks');
-  }
-
-  return { isAgent: score >= 2, reasons };
-}
-
 /**
  * Classifies an incoming event into a unified actor taxonomy across HTTP, JS, and MCP surfaces.
  */
@@ -254,7 +201,7 @@ export function classifyActor(payload: IngestPayload): ClassificationResult {
   }
 
   // 3. Check for browser-use / computer-use agents executing JS
-  const agentCheck = scoreBrowserAgentSignals(ua, payload.behavior);
+  const agentCheck = scoreAutomation(ua, payload.behavior);
   if (agentCheck.isAgent) {
     return {
       actorType: 'browser_agent',

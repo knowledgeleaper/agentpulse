@@ -42,18 +42,13 @@ A browser User-Agent at the server proves nothing: any script can send one, alon
 
 ### Automation signs
 
-The page script reports yes/no answers, never raw fingerprints. Each sign adds to a score, and two points make a `browser_agent`:
+The page script reports simple yes/no observations, never raw fingerprints, and the server weighs them. They fall into three groups:
 
-| Sign | Points | What it catches |
-|---|---|---|
-| `navigator.webdriver` is set | 3 | Default Playwright, Puppeteer and Selenium |
-| `HeadlessChrome` in the User-Agent or client hints | 2–3 | Headless Chrome that hasn't been disguised |
-| Software graphics (SwiftShader, llvmpipe) | 2 | Headless browsers and servers without a GPU |
-| The User-Agent's Chrome version differs from the browser's own client hints | 2 | A rewritten User-Agent |
-| Mouse moves in straight lines (low pointer entropy, 10+ samples) | 2 | Scripted mouse paths |
-| Clicks where the cursor jumped to the spot instead of travelling there | 1 per click, up to 2 | Agents that click by coordinates |
-| A window bigger than the screen, or with no size | 1 | Virtual displays |
-| Desktop Chrome with no plugins | 1 | Stripped-down automation builds |
+- **Automation flags:** what browsers expose when a program controls them, such as `navigator.webdriver`.
+- **Environment:** signs of a headless or disguised browser, such as graphics or window details a real desktop browser wouldn't have, or a User-Agent that disagrees with the browser's own version report.
+- **Behaviour:** how the mouse moves and how clicks happen, measured over the whole visit.
+
+The open-source classifier covers the automation flags and the basic headless checks. The hosted service adds the environment and behaviour scoring, which changes as we find new evasions; which signs count, and by how much, isn't published.
 
 The first page view is classified as the page loads, before anyone has moved the mouse. When the visitor leaves, the page script reports the mouse and click signs; if they show automation, that view is recounted as an agent. A view is never recounted the other way.
 

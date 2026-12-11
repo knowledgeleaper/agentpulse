@@ -21,6 +21,7 @@ export function confessionTable(tally: ConfessionTally[]): string {
 
 function outcome(t: SelfTest): string {
   if (t.actorType === 'human') return `<strong>Got past</strong>${t.ranJs ? '' : ' <span class="muted">(never ran the page script)</span>'}`;
+  if (t.actorType === 'unconfirmed_browser') return 'Caught <span class="muted">(never ran the page script, so not counted as a person)</span>';
   return `Caught <span class="muted">as ${escapeHtml(t.actorName)}</span>`;
 }
 

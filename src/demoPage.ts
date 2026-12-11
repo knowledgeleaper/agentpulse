@@ -84,7 +84,7 @@ ${tableView('Visits over time', [byHour ? 'Hour (UTC)' : 'Day', 'Agents and bots
 <div class="cols">
 <section>
 <h2>What kind of visitor</h2>
-<div class="legend"><span><i class="key-box is-agent"></i>Agents and bots</span><span><i class="key-box is-people"></i>People</span></div>
+<div class="legend"><span><i class="key-box is-agent"></i>Agents and bots</span><span><i class="key-box is-people"></i>People</span><span><i class="key-box is-unconfirmed"></i>Unconfirmed browsers</span></div>
 ${rankedBars(breakdown, data.visits)}
 ${tableView('Visitor kinds', ['Kind', 'Visits'], data.byActorType.map((r) => [actorLabel(r.actorType), r.visits]))}
 </section>

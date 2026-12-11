@@ -2,6 +2,7 @@ import { AnalyticsStore } from './db.ts';
 import { buildEdgeEvent } from './edge.ts';
 import { startStdioMcpServer } from './mcp.ts';
 import { buildOverviewReport, querySemanticMetric } from './metrics.ts';
+import { recordSelfTest } from './selfTestConfession.ts';
 import { createAnalyticsServer } from './server.ts';
 
 const dbPath = process.env.AGENTPULSE_DB || './data/agentpulse.sqlite';
@@ -119,8 +120,16 @@ if (command === 'serve') {
   if (errRate.errorRate > 0.1) {
     process.exitCode = 1;
   }
+} else if (command === 'self-test') {
+  try {
+    console.log(recordSelfTest(store, getArgFlag('--trace') ?? '', getArgFlag('--tool') ?? 'Other', getArgFlag('--note') ?? ''));
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exitCode = 1;
+  }
+  store.close();
 } else {
-  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check`);
+  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test`);
   store.close();
   process.exitCode = 1;
 }

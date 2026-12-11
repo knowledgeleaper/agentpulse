@@ -1,5 +1,5 @@
 import { BOT_TOOLS } from './botTools.ts';
-import type { ConfessionTally } from './confessions.ts';
+import type { ConfessionTally, SelfTest } from './confessions.ts';
 import { escapeHtml, formatCount, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 const PAGE_STYLES = `
@@ -17,6 +17,20 @@ export function confessionTable(tally: ConfessionTally[]): string {
     .map((t) => `<tr><td>${escapeHtml(t.tool)}</td><td class="num">${formatCount(t.confessions)}</td><td class="num">${formatCount(t.gotPast)}</td><td class="num">${formatCount(t.confessions - t.gotPast)}</td></tr>`)
     .join('')}</tbody></table>
 <p class="small muted">Self-reported: anyone can press the button. "Got past" means AgentPulse had counted that visit as a person.</p>`;
+}
+
+function outcome(t: SelfTest): string {
+  if (t.actorType === 'human') return `<strong>Got past</strong>${t.ranJs ? '' : ' <span class="muted">(never ran the page script)</span>'}`;
+  return `Caught <span class="muted">as ${escapeHtml(t.actorName)}</span>`;
+}
+
+export function selfTestTable(tests: SelfTest[]): string {
+  if (!tests.length) return '';
+  return `<h2>Our own attempts</h2>
+<p>We point bots at this page ourselves to find where detection is weak. These are our runs, kept apart from visitors' confessions.</p>
+<table><thead><tr><th>Attempt</th><th>Result</th><th>Date</th></tr></thead><tbody>${tests
+    .map((t) => `<tr><td>${escapeHtml(t.note)}<small class="muted" style="display:block">${escapeHtml(t.tool)}</small></td><td>${outcome(t)}</td><td>${t.at.slice(0, 10)}</td></tr>`)
+    .join('')}</tbody></table>`;
 }
 
 const SCRIPT = `
@@ -58,7 +72,7 @@ const SCRIPT = `
 })();
 `;
 
-export function renderCaughtPage(traceId: string | undefined, tally: ConfessionTally[], links: PublicPageLinks, headTags: string): string {
+export function renderCaughtPage(traceId: string | undefined, tally: ConfessionTally[], selfTests: SelfTest[], links: PublicPageLinks, headTags: string): string {
   const options = BOT_TOOLS.map((t) => `<option>${escapeHtml(t)}</option>`).join('');
   const body = `
 <h1>Can your bot get past us?</h1>
@@ -87,6 +101,7 @@ POST /api/caught/confess
 
 <h2>Bots that confessed</h2>
 ${confessionTable(tally)}
+${selfTestTable(selfTests)}
 <p class="small">See how the agents we do recognise behave on <a href="/agents">the agent benchmark</a>.</p>
 `;
 

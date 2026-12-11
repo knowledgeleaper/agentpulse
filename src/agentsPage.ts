@@ -1,7 +1,7 @@
 import { BENCHMARK_DAYS, type AgentStats } from './agentBenchmark.ts';
 import { ROSTER, ROSTER_ACTOR_NAMES, type Identification, type RosterAgent } from './agentRoster.ts';
-import { confessionTable } from './caughtPage.ts';
-import type { ConfessionTally } from './confessions.ts';
+import { confessionTable, selfTestTable } from './caughtPage.ts';
+import type { ConfessionTally, SelfTest } from './confessions.ts';
 import { ACTOR_LABELS } from './demoPage.ts';
 import { escapeHtml, formatCount, publicPage, type PublicPageLinks } from './publicPage.ts';
 
@@ -54,7 +54,7 @@ function otherRow(stats: AgentStats): string {
 
 const HEAD = `<th class="num">Visits</th><th class="num">Pages</th><th>robots.txt</th><th>llms.txt</th><th class="num">Ran JS</th><th>Last seen</th>`;
 
-export function renderAgentsPage(rows: AgentStats[], tally: ConfessionTally[], links: PublicPageLinks, headTags: string): string {
+export function renderAgentsPage(rows: AgentStats[], tally: ConfessionTally[], selfTests: SelfTest[], links: PublicPageLinks, headTags: string): string {
   const byName = new Map(rows.map((r) => [r.actorName, r]));
   const others = rows.filter((r) => !ROSTER_ACTOR_NAMES.has(r.actorName));
 
@@ -75,6 +75,7 @@ ${others.length
 <h2>Bots that got past us</h2>
 <p>Agents that look like ordinary browsers don't show up above. To find them, <a href="/caught">a test page</a> asks bots to confess what they're built with.</p>
 ${confessionTable(tally)}
+${selfTestTable(selfTests)}
 
 <h2>How agents are identified</h2>
 <dl class="kinds">

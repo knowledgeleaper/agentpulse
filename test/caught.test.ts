@@ -63,3 +63,20 @@ test('an operator visiting the bot test is not recorded and gets no trace id', a
     store.close();
   }
 });
+
+test('our own attempts are recorded from the command line and shown apart from visitors\' confessions', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const trace = traceOf((await call(store, 'GET', '/caught', undefined, BROWSER_HEADERS)).text);
+    const { recordSelfTest } = await import('../src/selfTestConfession.ts');
+    assert.match(recordSelfTest(store, trace, 'Custom HTTP client', 'curl dressed as Chrome'), /got past/);
+    assert.throws(() => recordSelfTest(store, trace, 'Other', 'again'), /already/);
+
+    const page = await call(store, 'GET', '/agents');
+    assert.match(page.text, /Our own attempts[\s\S]*curl dressed as Chrome[\s\S]*Got past[\s\S]*never ran the page script/);
+    assert.doesNotMatch(page.text, /<td>Custom HTTP client<\/td><td class="num">/);
+    assert.equal((await call(store, 'POST', '/api/caught/confess', { traceId: trace, tool: 'Other' })).status, 409);
+  } finally {
+    store.close();
+  }
+});

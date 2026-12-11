@@ -627,7 +627,7 @@ export async function handleAnalyticsRequest(
     const traceId = recordOwnRequest(store, req, pathname, 200);
     const tally = confessionsFor(store.db).tally(selfSiteId(), BENCHMARK_DAYS);
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-    res.end(renderAgentsPage(agentBenchmark(store, selfSiteId()), tally, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
+    res.end(renderAgentsPage(agentBenchmark(store, selfSiteId()), tally, confessionsFor(store.db).selfTests(selfSiteId()), publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
     return;
   }
 
@@ -637,7 +637,7 @@ export async function handleAnalyticsRequest(
     const tally = confessionsFor(store.db).tally(selfSiteId(), BENCHMARK_DAYS);
     // no-store: each load carries its own trace id, so a cached copy would hand every visitor the same verdict
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(renderCaughtPage(traceId, tally, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
+    res.end(renderCaughtPage(traceId, tally, confessionsFor(store.db).selfTests(selfSiteId()), publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
     return;
   }
 

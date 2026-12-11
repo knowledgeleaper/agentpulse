@@ -52,6 +52,7 @@ function paidContext(store: AnalyticsStore): PaidContext {
 const publicLinks = (ctx: PaidContext): PublicPageLinks => ({
   repoUrl: ctx.repoUrl,
   contactEmail: ctx.contactEmail,
+  cardCheckout: ctx.cardCheckout,
 });
 
 function paymentHeader(req: IncomingMessage): string | undefined {

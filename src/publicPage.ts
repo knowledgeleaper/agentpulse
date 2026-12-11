@@ -1,4 +1,4 @@
-export interface PublicPageLinks { repoUrl?: string; contactEmail?: string }
+export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean }
 
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -56,6 +56,7 @@ footer.site a { color: var(--ink-2); }
 function nav(current: string, links: PublicPageLinks): string {
   const items: Array<[string, string]> = [['/demo', 'Live data'], ['/agents', 'Agents'], ['/caught', 'Bot test'], ['/docs', 'Docs'], ['/llms.txt', 'llms.txt']];
   if (links.repoUrl) items.push([links.repoUrl, 'Source']);
+  if (links.cardCheckout) items.push(['/buy', 'Pricing']);
   items.push(['/login', 'Sign in']);
   return items
     .map(([href, label]) => `<a href="${escapeHtml(href)}"${href === current ? ' aria-current="page"' : ''}>${label}</a>`)

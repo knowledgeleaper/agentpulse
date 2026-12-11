@@ -15,6 +15,9 @@ function liveLine(week: DemoData): string {
 const LANDING_STYLES = `
 .live { border-left: 2px solid var(--agents); padding: .1rem 0 .1rem .9rem; margin: 1.5rem 0 2rem; }
 .prices td:first-child { white-space: nowrap; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin: 0 0 2rem; }
+.cta a.button { font-weight: 600; padding: .55rem 1.1rem; border-radius: 4px; background: var(--accent); color: #fff; text-decoration: none; }
+.cta a.button:hover { opacity: .9; }
 ul.plain { padding-left: 1.1rem; margin: 0 0 1rem; }
 ul.plain li { margin: .3rem 0; }
 `;
@@ -35,7 +38,8 @@ export function renderLandingPage(opts: {
 <h1>Web analytics that can tell people from AI agents</h1>
 <p class="lede">A growing share of the requests to any public site now comes from ChatGPT fetching pages for its users, AI search indexers, training crawlers, headless browsers and MCP clients. Most analytics tools miss them, because they never run JavaScript, or file them away as bot noise. AgentPulse counts them alongside your human visitors and says which is which.</p>
 ${liveLine(opts.week)}
-
+${opts.cardCheckout ? `<p class="cta"><a class="button" href="/buy">Get a hosted site</a><span class="muted small">$${monthly.usd} a month or $${annual.usd} a year by card. Agents can pay in USDC.</span></p>
+` : ''}
 <h2>What it tells apart</h2>
 <dl class="kinds">
   <dt>People</dt><dd>A real browser with human-looking input.</dd>

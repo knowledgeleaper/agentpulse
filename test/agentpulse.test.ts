@@ -477,11 +477,12 @@ test('enforces per-site RBAC for members, logout revocation, and Bearer API toke
 
 test('serves public Docusaurus-style docs with Mermaid diagrams and escapes raw HTML in markdown', async () => {
   const pages = loadDocPages();
-  assert.equal(pages.length, 6);
   assert.deepEqual(
     pages.map((p) => p.slug),
-    ['intro', 'why-agentpulse', 'how-it-works', 'setup-tracking', 'mcp-and-api', 'deployment']
+    ['intro', 'why-agentpulse', 'how-it-works', 'bot-test', 'setup-tracking', 'plans-and-billing', 'mcp-and-api', 'deployment']
   );
+  const titled = renderMarkdownToHtml('```mermaid title="How a visit is counted"\nflowchart LR\n  A --> B\n```');
+  assert.ok(titled.html.includes('<figcaption class="code-head"><span>How a visit is counted</span></figcaption>'));
 
   const xss = renderMarkdownToHtml('Hello <script>alert(1)</script> **world**');
   assert.ok(!xss.html.includes('<script>alert(1)</script>'));

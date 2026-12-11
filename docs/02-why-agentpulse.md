@@ -24,7 +24,7 @@ AgentPulse starts from a different premise: **Edge HTTP, Browser JS, and MCP too
 
 ## The Core Problem: Siloed vs. Unified Timelines
 
-```mermaid
+```mermaid title="An AI fetch and a person's visit, as each tracker sees them"
 sequenceDiagram
   autonumber
   participant AI as ChatGPT-User / Perplexity

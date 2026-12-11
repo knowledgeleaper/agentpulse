@@ -11,7 +11,7 @@ Every incoming event—whether from Edge middleware, `tracker.js`, or an MCP wra
 
 ## 1. Classification & Deduplication Pipeline
 
-```mermaid
+```mermaid title="How each event is classified"
 flowchart TD
   IN["Incoming Event (Edge, JS, or MCP)"] --> CHECK_KEY{"Site has<br/>ingestKey?"}
   CHECK_KEY -- "Yes & mismatch" --> R401["401 Unauthorized"]
@@ -19,7 +19,9 @@ flowchart TD
 
   CLS --> IS_MCP{"surface == mcp_tool?"}
   IS_MCP -- Yes --> MCP_ACT["actor_type: mcp_client"]
-  IS_MCP -- No --> BOT_UA{"Matches known<br/>AI/Bot UA?"}
+  IS_MCP -- No --> SIGNED{"Signed request?<br/>(Web Bot Auth)"}
+  SIGNED -- Yes --> SIGNED_ACT["actor_type: browser_agent<br/>named after its operator"]
+  SIGNED -- No --> BOT_UA{"Matches known<br/>AI/Bot UA?"}
 
   BOT_UA -- Yes --> IP_CHK{"Verified IP<br/>prefix match?"}
   IP_CHK -- Mismatch --> SPOOF["actor_type: spoofed_or_scraper"]
@@ -36,6 +38,10 @@ flowchart TD
   TRACE -- No --> INSERT["INSERT new canonical event"]
 ```
 
+### Signed agents
+
+Some agents sign each request with [Web Bot Auth](https://datatracker.ietf.org/doc/draft-meunier-webbotauth-httpsig-protocol/) and name their operator in a `Signature-Agent` header. That's checked before anything else, and the visit is named after the operator (Browserbase, Kernel, ChatGPT agent and others) even if the agent drives an ordinary-looking browser. The signature itself isn't verified yet, so treat the name as a claim. See [Bot Test & Agent Benchmark](/docs/bot-test) for how each kind of agent is identified.
+
 ### People must run the page script
 
 A browser User-Agent at the server proves nothing: any script can send one, along with every header Chrome sends. So a page view only counts as a person (`human`) once the page script reports in from the browser. Until then, and if it never does, it's an `unconfirmed_browser`. Those are mostly bots; some are people who block scripts. Sites that only send server-side events, with no tracker on the page, will see their browser visitors as unconfirmed.
@@ -47,6 +53,7 @@ The page script reports simple yes/no observations, never raw fingerprints, and 
 - **Automation flags:** what browsers expose when a program controls them, such as `navigator.webdriver`.
 - **Environment:** signs of a headless or disguised browser, such as graphics or window details a real desktop browser wouldn't have, or a User-Agent that disagrees with the browser's own version report.
 - **Behaviour:** how the mouse moves and how clicks happen, measured over the whole visit.
+- **Network:** whether the request comes from a cloud or hosting network, where hosted browsers run. On its own this never makes a visitor an agent, because VPNs and cloud desktops put real people there too.
 
 The open-source classifier covers the automation flags and the basic headless checks. The hosted service adds the environment and behaviour scoring, which changes as we find new evasions; which signs count, and by how much, isn't published.
 

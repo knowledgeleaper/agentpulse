@@ -1,7 +1,7 @@
 ---
 id: setup-tracking
 title: Adding Sites & Tracking
-sidebar_position: 4
+sidebar_position: 5
 description: How to register websites, install the head script, correlate Edge requests, and send custom events.
 ---
 
@@ -21,14 +21,7 @@ curl -X POST https://useagentpulse.com/api/sites \
   -d '{"siteId":"my-blog","name":"My Blog","domain":"blog.example.com","ingestKey":"optional-key"}'
 ```
 
-- **Agents, paying with x402:** without credentials, `POST /api/sites` answers `402 Payment Required` with an [x402 v2](https://x402.org) offer in the `PAYMENT-REQUIRED` header: **$1.33 USDC per 7 days** (`"plan":"weekly"`), **$5 per 30 days** (default) or **$50 per 365 days** (`"plan":"annual"`), USDC on Base, **up to 100,000 events a month** (past that, ingest answers 429 until the 1st). A **free 14-day trial** needs no payment: `POST /api/trial` with `{"siteId":"my-site"}`, or the form at `/try`. When a plan lapses, events keep being collected; reads answer 402 until you renew with `POST /api/sites/{siteId}/renew?plan=weekly|monthly|annual` (or just pay that 402). Repeat the request with a signed payment in `PAYMENT-SIGNATURE` (any x402 client does this, e.g. `@x402/fetch`) to get the site and a `Bearer` token scoped to that site only:
-
-```bash
-curl -i -X POST https://useagentpulse.com/api/sites \
-  -H "Content-Type: application/json" \
-  -d '{"siteId":"my-docs","name":"My Docs","domain":"docs.example.com","plan":"monthly"}'
-# HTTP/1.1 402 Payment Required ... then retry with PAYMENT-SIGNATURE → 201 {"site":…,"token":"ap_agent_…","tracker":"<script …>"}
-```
+- **Hosted on useagentpulse.com:** start a [free 14-day trial](/try), [buy a site by card](/buy), or let an agent pay with x402. All three are described in [Plans, Trial & Billing](/docs/plans-and-billing).
 
 - **Zero-config auto-registration:** If a site does not have an `ingestKey`, sending any event with `siteId: "my-blog"` automatically registers it in the `sites` table.
 
@@ -69,7 +62,7 @@ To store nothing in the browser (e.g. before consent), add `data-sessions="off"`
 
 Because `ChatGPT-User`, `Claude-User`, and `PerplexityBot` do not run `<script>` tags, forward HTTP requests from your server or Cloudflare Worker using `buildEdgeEvent`:
 
-```mermaid
+```mermaid title="How a server event and a page-script event merge into one visit"
 sequenceDiagram
   participant Visitor as Visitor / AI Fetcher
   participant Edge as Your Server / Edge Worker

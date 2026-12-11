@@ -139,9 +139,11 @@ export function renderMarkdownToHtml(markdown: string): { html: string; headings
     }
 
     // Fenced code block or Mermaid diagram
-    const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)\s*$/);
+    // Docusaurus-style info string: ```mermaid title="How events are classified"
+    const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)(?:\s+title="([^"]*)")?\s*$/);
     if (fenceMatch) {
       const lang = (fenceMatch[1] || 'text').toLowerCase();
+      const title = fenceMatch[2]?.trim();
       const codeLines: string[] = [];
       i += 1;
       while (i < lines.length && !/^```\s*$/.test(lines[i])) {
@@ -151,10 +153,11 @@ export function renderMarkdownToHtml(markdown: string): { html: string; headings
       i += 1; // skip closing ```
       const rawCode = codeLines.join('\n');
       if (lang === 'mermaid') {
-        out.push(`<div class="mermaid-card"><div class="code-head"><span>mermaid diagram</span></div><pre class="mermaid">${escapeHtml(rawCode)}</pre></div>`);
+        const name = escapeHtml(title || 'Diagram');
+        out.push(`<figure class="mermaid-card" aria-label="${name}"><figcaption class="code-head"><span>${name}</span></figcaption><pre class="mermaid">${escapeHtml(rawCode)}</pre></figure>`);
       } else {
         out.push(
-          `<div class="code-card"><div class="code-head"><span>${escapeHtml(lang)}</span><button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>${escapeHtml(rawCode)}</code></pre></div>`
+          `<div class="code-card"><div class="code-head"><span>${escapeHtml(title || lang)}</span><button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button></div><pre><code>${escapeHtml(rawCode)}</code></pre></div>`
         );
       }
       continue;
@@ -322,6 +325,7 @@ export function renderDocsPageHtml(slug?: string, isAuthenticated = false): { st
     .copy-btn:hover { color: var(--text); border-color: var(--accent); }
     .code-card pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
     .code-card pre code { background: none; border: none; padding: 0; }
+    .mermaid-card .code-head { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--text); }
     .mermaid-card .mermaid { margin: 0; padding: 18px; overflow-x: auto; display: flex; justify-content: center; font-size: 13px; }
     .table-wrap { overflow-x: auto; margin: 16px 0 20px 0; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }

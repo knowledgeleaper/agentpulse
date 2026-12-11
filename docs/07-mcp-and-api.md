@@ -1,7 +1,7 @@
 ---
 id: mcp-and-api
 title: MCP Server & Semantic API
-sidebar_position: 5
+sidebar_position: 7
 description: Query analytics from Claude Code or Cursor via MCP, and instrument your own MCP servers.
 ---
 
@@ -11,7 +11,7 @@ AgentPulse works on **both sides** of the Model Context Protocol (MCP):
 1. **AgentPulse as an MCP Server:** Your coding or ops agents query AgentPulse directly over stdio JSON-RPC 2.0.
 2. **AgentPulse as MCP Telemetry:** Your own remote MCP servers report tool-call usage, latency, and failures into AgentPulse.
 
-```mermaid
+```mermaid title="AgentPulse as an MCP server, and as telemetry for yours"
 flowchart LR
   subgraph External["Your Product's MCP Server"]
     TOOL["Tool Handler<br/>(instrumentMcpTool)"]

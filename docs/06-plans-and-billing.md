@@ -94,6 +94,14 @@ curl https://fetchedby.com/api/credit -H "Authorization: Bearer $TOKEN"
 - **Credit never expires.** Unused credit can be refunded within 30 days of buying it. Credit only pays for FetchedBy and can't be withdrawn or transferred.
 - The dashboard shows the balance, and agents can read it over MCP with `get_credit`.
 
+## Lost tokens and plan reminders
+
+You never need a login: whoever has the token owns the account. To make that safe:
+
+- **Recovery email.** Card buyers get one automatically: the email they paid with. On the trial form, the email you give becomes it once you click the confirmation link. Agents can set one with `PUT /api/account/email {"email":"owner@example.com"}`; it only counts after the owner clicks the confirmation link. `GET` shows it, `DELETE` removes it.
+- **Recovering.** Enter that email at [/account/recover](https://fetchedby.com/account/recover), or `POST /api/account/recover {"email":"…"}`. You get a link that works once, for an hour. Following it switches off the account's old tokens and shows a new one once. The answer is the same whether or not the address has an account.
+- **Reminders.** Three days before a plan or trial ends, one email goes to the account's confirmed recovery email, login email and confirmed weekly-report readers, with a renewal link. Nothing renews automatically.
+
 ## Weekly email report
 
 Give your email when you start a trial or buy a site and tick the weekly report, and every Monday morning (UTC) you get an email with:

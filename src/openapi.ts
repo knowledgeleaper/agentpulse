@@ -108,6 +108,20 @@ export function openapi(ctx: DiscoveryContext) {
         get: { operationId: 'listTokens', summary: 'Your API tokens by last four characters, with created and last-used times', security: BEARER_READ, description: BEARER_NOTE,
           responses: { 200: json('{ tokens: [{ hint, createdAt, lastUsedAt }] }'), 401: unauthorized } },
       },
+      '/api/account/email': {
+        get: { operationId: 'getRecoveryEmail', summary: "The account's recovery email and whether it is confirmed", security: BEARER_READ, description: BEARER_NOTE,
+          responses: { 200: json('{ email, confirmed }'), 401: unauthorized } },
+        put: { operationId: 'setRecoveryEmail', summary: 'Set a recovery email for lost tokens and plan reminders; it counts once the owner clicks the emailed confirmation link', security: BEARER_READ, description: BEARER_NOTE,
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } } } } },
+          responses: { 202: json('{ message }'), 400: { description: 'Not an email address' }, 401: unauthorized } },
+        delete: { operationId: 'removeRecoveryEmail', summary: 'Remove the recovery email', security: BEARER_READ, description: BEARER_NOTE,
+          responses: { 200: json('{ removed }'), 401: unauthorized } },
+      },
+      '/api/account/recover': {
+        post: { operationId: 'recoverAccount', summary: 'Email a one-time link (valid an hour) that switches off the old tokens and shows a new one. Same answer whether or not the email is known.', security: [],
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } } } } },
+          responses: { 202: json('{ message }'), 400: { description: 'Not an email address' } } },
+      },
       '/api/ingest': {
         post: { operationId: 'ingest', summary: 'Send events (browser, edge, MCP tool calls); one object or an array. Never charged, even after a plan lapses.', security: [],
           requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['surface', 'eventName'],

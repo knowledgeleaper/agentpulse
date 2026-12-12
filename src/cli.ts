@@ -8,6 +8,7 @@ import { loadHostedSigns } from './hostedSigns.ts';
 import { keepIpDatabaseFresh } from './ipDatabaseRefresh.ts';
 import { agenticTrends } from './agenticTrends.ts';
 import { reportMailer } from './reportMailer.ts';
+import { scheduleExpiryReminders } from './expiryReminders.ts';
 import { scheduleWeeklyReports, unsubscribeUrl } from './reportSender.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
 import { weeklyEmail } from './weeklyEmail.ts';
@@ -41,7 +42,10 @@ if (command === 'serve') {
   const hosted = await loadHostedSigns();
   console.log(`Automation checks: open${hosted ? ` + ${hosted} hosted` : ' only'}`);
   const mailer = reportMailer();
-  if (mailer) scheduleWeeklyReports({ store, mailer, publicUrl });
+  if (mailer) {
+    scheduleWeeklyReports({ store, mailer, publicUrl });
+    scheduleExpiryReminders({ store, mailer, publicUrl });
+  }
   console.log(`Weekly email reports: ${mailer ? 'on' : 'off (no SES settings)'}`);
   const server = createAnalyticsServer(store);
   server.listen(port, () => {

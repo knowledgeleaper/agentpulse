@@ -1,8 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { accountContactsFor } from './accountContacts.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { renderReportConfirmed, renderReportLinkUnknown, renderUnsubscribeAsk, renderUnsubscribed } from './reportPages.ts';
 import { requestWeeklyReport, type ReportSignupContext } from './reportSignup.ts';
 import { reportSubscriptionsFor } from './reportSubscriptions.ts';
+import { siteMemberIds } from './siteContacts.ts';
 
 export interface ReportRouteIo {
   signup: ReportSignupContext;
@@ -44,6 +46,7 @@ export async function reportRoute(io: ReportRouteIo, req: IncomingMessage, res: 
   const token = url.searchParams.get('t') ?? '';
   if (req.method === 'GET' && pathname === '/reports/confirm') {
     const sub = subs.confirm(token);
+    if (sub) accountContactsFor(io.signup.store.db).confirmPending(siteMemberIds(io.signup.store.db, sub.siteId), sub.email);
     html(res, sub ? 200 : 404, sub ? renderReportConfirmed(sub.siteId, sub.email, io.links) : renderReportLinkUnknown(io.links));
     return true;
   }

@@ -18,6 +18,7 @@ import { cardRoute } from './cardRoutes.ts';
 import { trialLimit } from './trialLimit.ts';
 import { trialRoute } from './trialRoutes.ts';
 import { reportMailer } from './reportMailer.ts';
+import { accountRoute } from './accountRoutes.ts';
 import { reportRoute } from './reportRoutes.ts';
 import { type CreditAttempt, type CreditNote, creditRenewal, creditSiteSignup } from './creditPurchases.ts';
 import type { HttpReply } from './x402Charge.ts';
@@ -570,6 +571,17 @@ export async function handleAnalyticsRequest(
       links: publicLinks(ctx),
       signedIn: Boolean(auth),
       canReadSite: (siteId) => Boolean(auth && store.canAccessSite(auth.user, siteId, 'viewer')),
+      readBody: () => readBody(req),
+    }, req, res, pathname, url);
+    if (handled) return;
+  }
+
+  if (mailer && (pathname.startsWith('/account/') || pathname.startsWith('/api/account/'))) {
+    const ctx = paidContext(store);
+    const handled = await accountRoute({
+      mail: { store, mailer, publicUrl: ctx.publicUrl },
+      links: publicLinks(ctx),
+      userId: auth && auth.user.id > 0 ? auth.user.id : null,
       readBody: () => readBody(req),
     }, req, res, pathname, url);
     if (handled) return;

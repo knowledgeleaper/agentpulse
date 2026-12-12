@@ -1,4 +1,5 @@
 import { agenticTrends } from './agenticTrends.ts';
+import { runHourly } from './hourlyJob.ts';
 import type { AnalyticsStore } from './db.ts';
 import { reportSubscriptionsFor } from './reportSubscriptions.ts';
 import type { Mailer } from './sesMail.ts';
@@ -44,16 +45,4 @@ export async function sendDueReports(ctx: ReportRunContext, now = new Date()): P
   return { sent, failed };
 }
 
-// Checks hourly, so a restart on a Monday morning still sends that week's reports once
-export function scheduleWeeklyReports(ctx: ReportRunContext): NodeJS.Timeout {
-  let running = false;
-  const tick = () => {
-    if (running) return;
-    running = true;
-    sendDueReports(ctx).finally(() => { running = false; });
-  };
-  setTimeout(tick, 60_000).unref();
-  const timer = setInterval(tick, 3_600_000);
-  timer.unref();
-  return timer;
-}
+export const scheduleWeeklyReports = (ctx: ReportRunContext) => runHourly(() => sendDueReports(ctx));

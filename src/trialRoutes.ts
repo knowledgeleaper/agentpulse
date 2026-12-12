@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { noteRecoveryEmail, requestRecoveryEmail } from './accountRecovery.ts';
 import { notifyAdmin } from './adminNotifier.ts';
 import { startTrial, TRIAL_DAYS, type TrialRequest } from './freeTrial.ts';
 import type { PaidContext } from './planOffer.ts';
@@ -57,6 +58,9 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
   const reportNote = io.mailer && request.reports
     ? (await requestWeeklyReport({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.siteId, request.email)).message
     : undefined;
+  // With the report ticked, its confirmation link also confirms the recovery email, so the owner gets one email, not two
+  if (io.mailer && request.email && request.reports) noteRecoveryEmail(io.ctx.store, outcome.userId, request.email);
+  else if (io.mailer && request.email) await requestRecoveryEmail({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.userId, request.email);
   const headers: Record<string, string> = signedIn ? { 'set-cookie': io.sessionCookie(outcome.userId) } : {};
   send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links }), headers);
 }

@@ -28,6 +28,10 @@ ${ctx.cardCheckout ? `
 
 Your owner can buy credit by card at [${u}/credit](${u}/credit) ($10, $25 or $50) and give you its token. With \`Authorization: Bearer <token>\`, \`POST ${u}/api/sites\` and \`POST ${u}/api/sites/{siteId}/renew?plan=…\` take the price from the balance instead of answering 402; every site you buy is under the same token. \`GET ${u}/api/credit\` (or the MCP tool \`get_credit\`) shows the balance. When it runs low, \`POST ${u}/api/credit/topup {"usd":10}\` returns a card payment link to send your owner. Spending is capped at $20 a day unless your owner changes it with \`PUT ${u}/api/credit/limit {"dailyCapUsd":50}\`. Nothing renews or tops up automatically.
 ` : ''}
+## Lost tokens and plan reminders
+
+There is no login: your token is the account, so keep it safe. Give it a recovery email with \`PUT ${u}/api/account/email {"email":"owner@example.com"}\` (the owner clicks a confirmation link once). If the token is ever lost, \`POST ${u}/api/account/recover {"email":"owner@example.com"}\` mails a one-time link that switches off the old tokens and shows a new one. The same address gets one reminder three days before a plan ends; nothing renews automatically.
+
 ## Send events
 
 - Browsers: put the returned tag in \`<head>\`: \`<script src="${u}/tracker.js" data-site="my-site" data-endpoint="${u}/api/ingest" defer></script>\`

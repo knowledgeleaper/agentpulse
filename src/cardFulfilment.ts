@@ -1,4 +1,5 @@
 import { type CheckoutRecord, cardCheckoutsFor } from './cardCheckouts.ts';
+import { accountContactsFor } from './accountContacts.ts';
 import { notifyAdmin } from './adminNotifier.ts';
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
@@ -55,11 +56,13 @@ export async function fulfilCardPayment(ctx: PaidContext, stripe: StripeConfig, 
   if (!paidInFull(ctx, s)) return undefined;
   if (s.metadata.kind === 'credit') {
     const topUp = applyTopUp(ctx, s);
+    if (topUp.outcome === 'opened' && topUp.userId !== null && topUp.email) accountContactsFor(ctx.store.db).setConfirmed(topUp.userId, topUp.email);
     void notifyAdmin(ctx.publicUrl, { kind: 'credit', via: 'card', usd: s.amount_total / 100, email: topUp.email,
       detail: topUp.outcome === 'opened' ? 'Opened a new credit account' : 'Added to an existing account' });
     return topUp;
   }
   const record = applyPayment(ctx, s);
+  if (record.outcome === 'provisioned' && record.userId !== null && record.email) accountContactsFor(ctx.store.db).setConfirmed(record.userId, record.email);
   if (record.outcome !== 'refunded') {
     const plan = ctx.plans[parseCardPlan(s.metadata.plan)!];
     void notifyAdmin(ctx.publicUrl, { kind: record.outcome === 'renewed' ? 'renewal' : 'site', via: 'card', siteId: record.siteId, plan: plan.id,

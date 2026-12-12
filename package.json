@@ -1,8 +1,8 @@
 {
-  "name": "agentpulse",
+  "name": "fetchedby",
   "version": "0.1.0",
   "description": "MIT-licensed, agent-native web and product analytics for humans, AI crawlers, browser agents, and MCP servers.",
-  "homepage": "https://useagentpulse.com",
+  "homepage": "https://fetchedby.com",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -4,7 +4,7 @@ import { confessionsFor } from './confessions.ts';
 import type { AnalyticsStore } from './db.ts';
 import { selfSiteId } from './selfTracking.ts';
 
-// Records one of AgentPulse's own attempts on /caught; run from the server's command line only
+// Records one of FetchedBy's own attempts on /caught; run from the server's command line only
 export function recordSelfTest(store: AnalyticsStore, traceId: string, tool: string, note: string): string {
   const siteId = selfSiteId();
   const verdict = verdictFor(store, siteId, traceId);

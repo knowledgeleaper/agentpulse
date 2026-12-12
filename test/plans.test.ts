@@ -112,7 +112,7 @@ test('agents can discover the API: llms.txt, openapi.json, /.well-known/x402, ag
     assert.equal(spec.paths['/api/sites'].post['x-payment-info'].price.amount, '5.000000');
     assert.deepEqual(spec.paths['/api/ingest'].post.security, []);
     const wellKnown = (await call(store, 'GET', '/.well-known/x402')).json;
-    assert.deepEqual(wellKnown.resources, ['https://useagentpulse.com/api/sites']);
+    assert.deepEqual(wellKnown.resources, ['https://fetchedby.com/api/sites']);
     assert.equal((await call(store, 'GET', '/agents.json')).json.agentsJson, '0.1.0');
     assert.match((await call(store, 'GET', '/robots.txt')).text, /llms\.txt/);
   } finally {

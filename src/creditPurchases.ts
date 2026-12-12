@@ -47,7 +47,7 @@ export function creditSiteSignup(ctx: PaidContext, user: UserRecord, rawBody: st
       site: spent.granted,
       plan: { id: plan.id, paidUntil, renew: `${u}/api/sites/${siteId}/renew` },
       credit: { spentUsd: plan.usd, balanceUsd: usd(spent.balanceCents) },
-      note: 'Paid from your AgentPulse credit. Use the same token for this site.',
+      note: 'Paid from your FetchedBy credit. Use the same token for this site.',
       tracker: `<script src="${u}/tracker.js" data-site="${siteId}" data-endpoint="${u}/api/ingest" defer></script>`,
     }),
   };

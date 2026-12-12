@@ -290,7 +290,7 @@ export function renderDocsPageHtml(slug?: string, isAuthenticated = false): { st
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>${escapeHtml(page.title)} — AgentPulse Docs</title>
+  <title>${escapeHtml(page.title)} — FetchedBy Docs</title>
   <meta name="description" content="${escapeHtml(page.description)}" />
   <style>
     :root { color-scheme: dark; --bg: #0b0e14; --surface: #111622; --card: #161d2c; --border: #242e42; --text: #e6edf3; --muted: #8b949e; --accent: #38bdf8; --accent-soft: rgba(56,189,248,.12); --green: #3fb950; --amber: #d29922; }
@@ -354,11 +354,11 @@ export function renderDocsPageHtml(slug?: string, isAuthenticated = false): { st
 <body>
   <header class="topbar">
     <a class="brand" href="/docs">
-      <span>AgentPulse</span>
+      <span>FetchedBy</span>
       <span class="badge">Docs</span>
     </a>
     <nav class="top-links">
-      <a href="/docs/why-agentpulse">Why AgentPulse</a>
+      <a href="/docs/why-fetchedby">Why FetchedBy</a>
       <a href="/docs/setup-tracking">Setup</a>
       <a href="/docs/mcp-and-api">MCP &amp; API</a>
       <a class="btn-link" href="${isAuthenticated ? '/' : '/login'}">${isAuthenticated ? 'Dashboard' : 'Sign In'}</a>

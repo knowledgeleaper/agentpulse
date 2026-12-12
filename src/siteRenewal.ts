@@ -6,7 +6,7 @@ import { challenge, charge, type HttpReply, reply } from './x402Charge.ts';
 
 export type PlanGate = { allowed: true; headers: Record<string, string> } | { allowed: false; reply: HttpReply };
 
-const RENEW_DESCRIPTION = 'Renew an AgentPulse site: another 7 (weekly), 30 (monthly) or 365 (annual) days of dashboard and API access, up to 100,000 events a month.';
+const RENEW_DESCRIPTION = 'Renew an FetchedBy site: another 7 (weekly), 30 (monthly) or 365 (annual) days of dashboard and API access, up to 100,000 events a month.';
 
 export const renewPath = (siteId: string) => `/api/sites/${encodeURIComponent(siteId)}/renew`;
 

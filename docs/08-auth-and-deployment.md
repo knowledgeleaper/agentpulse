@@ -9,7 +9,7 @@ description: Session login, per-site RBAC, Bearer tokens, and Docker deployment 
 
 ## Authentication & Route Security
 
-AgentPulse separates **public collection endpoints** from **authenticated analytics endpoints**:
+FetchedBy separates **public collection endpoints** from **authenticated analytics endpoints**:
 
 | Route | Auth Required | Purpose |
 | :--- | :--- | :--- |
@@ -56,7 +56,7 @@ Set these in `.env`; `compose.yml` passes each one to the container. Only `AGENT
 | `AGENTPULSE_SALT` | none (required) | Secret mixed into the daily visitor hash. Use 32+ random hex characters |
 | `AGENTPULSE_ADMIN_EMAIL`, `AGENTPULSE_ADMIN_PASSWORD` | empty | Creates the owner account on first start |
 | `AGENTPULSE_API_TOKEN` | empty | A fixed owner token for scripts and MCP |
-| `AGENTPULSE_PUBLIC_URL` | `https://useagentpulse.com` | The address used in links, tracking tags and payment offers |
+| `AGENTPULSE_PUBLIC_URL` | `https://fetchedby.com` | The address used in links, tracking tags and payment offers |
 | `AGENTPULSE_SELF_SITE` | `useagentpulse` | The site ID the server records its own pages under |
 | `AGENTPULSE_CONTACT_EMAIL` | empty | Shown in the footer, `llms.txt`, the OpenAPI spec and over-limit messages |
 | `AGENTPULSE_REPO_URL` | empty | Link to the source; open-source claims only appear when set |
@@ -67,7 +67,7 @@ Set these in `.env`; `compose.yml` passes each one to the container. Only `AGENT
 | `AGENTPULSE_MONTHLY_EVENTS` | `100000` | Events a hosted site may send per month. Your own sites are never capped |
 | `AGENTPULSE_TRIALS_PER_DAY` | `50` | Free trials that can start per day across everyone |
 | `AGENTPULSE_SES_REGION`, `AGENTPULSE_SES_ACCESS_KEY_ID`, `AGENTPULSE_SES_SECRET_ACCESS_KEY` | empty | Amazon SES credentials for the weekly email report. The report is offered only when these and `AGENTPULSE_MAIL_FROM` are set |
-| `AGENTPULSE_MAIL_FROM` | empty | The sender, e.g. `AgentPulse <reports@example.com>`; its domain must be verified in SES |
+| `AGENTPULSE_MAIL_FROM` | empty | The sender, e.g. `FetchedBy <reports@example.com>`; its domain must be verified in SES |
 | `AGENTPULSE_REPORT_NOTE_FILE` | empty | A text file whose contents go into every weekly report under the cross-site trends; edit it without a restart |
 | `X402_PAY_TO`, `X402_NETWORK`, `X402_FACILITATOR_URL`, `CDP_API_KEY_ID`, `CDP_API_KEY_SECRET` | empty | Selling hosted sites to agents with x402. Leave empty to sell nothing |
 | `X402_WEEKLY_USD`, `X402_MONTHLY_USD`, `X402_ANNUAL_USD` | `2`, `5`, `50` | Plan prices, for card and x402 alike |
@@ -102,4 +102,4 @@ node src/cli.ts self-test --trace <trace id> --tool "Playwright" --note "Default
 
 ## Behind Cloudflare
 
-`/tracker.js` is served with a five-minute cache, but Cloudflare's default **Browser Cache TTL** overrides it with four hours, so a new tracker can take that long to reach visitors. In the Cloudflare dashboard, set **Caching → Configuration → Browser Cache TTL** to **Respect Existing Headers**. AgentPulse's own pages load the tracker with a version number, so they always get the current one.
+`/tracker.js` is served with a five-minute cache, but Cloudflare's default **Browser Cache TTL** overrides it with four hours, so a new tracker can take that long to reach visitors. In the Cloudflare dashboard, set **Caching → Configuration → Browser Cache TTL** to **Respect Existing Headers**. FetchedBy's own pages load the tracker with a version number, so they always get the current one.

@@ -12,7 +12,7 @@ export function emailPage(title: string, inner: string, footer: string): string 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${e(title)}</title></head>
 <body style="margin:0;background:#f6f7f9;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">
 <div style="max-width:600px;margin:0 auto;padding:28px 22px;background:#ffffff;">
-<p style="margin:0 0 18px;font-weight:700;font-size:15px;color:#1f2328;">AgentPulse</p>
+<p style="margin:0 0 18px;font-weight:700;font-size:15px;color:#1f2328;">FetchedBy</p>
 ${inner}
 <p style="margin:30px 0 0;${MUTED}">${footer}</p>
 </div></body></html>`;

@@ -91,11 +91,11 @@ test('nothing public claims open source until a repo URL is configured', async (
   const saved = process.env.AGENTPULSE_REPO_URL;
   try {
     delete process.env.AGENTPULSE_REPO_URL;
-    for (const path of ['/', '/llms.txt', '/openapi.json', '/docs/intro', '/docs/why-agentpulse']) {
+    for (const path of ['/', '/llms.txt', '/openapi.json', '/docs/intro', '/docs/why-fetchedby']) {
       const page = await call(store, 'GET', path, undefined, { authorization: 'Bearer operator' });
       assert.doesNotMatch(page.text, /\bMIT\b|open.source|self-host/i, path);
     }
-    process.env.AGENTPULSE_REPO_URL = 'https://github.com/example/agentpulse';
+    process.env.AGENTPULSE_REPO_URL = 'https://github.com/example/fetchedby';
     const landing = await call(store, 'GET', '/', undefined, { authorization: 'Bearer operator' });
     assert.match(landing.text, /MIT licensed/);
     assert.match(landing.text, /self-host it/);

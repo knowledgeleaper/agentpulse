@@ -48,7 +48,7 @@ function trendsSection(t: AgenticTrends, note: string): string {
   const movers = t.topAgents.map((a) => [e(a.actorName), n(a.visits), `<span style="${MUTED}">${change(a.visits, a.previous)}</span>`]);
   return `
 <h2 style="${H2}">Across the agentic web this week</h2>
-<p style="${P}">Across ${sites(t.sites)} measured by AgentPulse, <b>${pct(t.thisWeek.agents, now)}</b> of visits came from AI agents and bots, against ${pct(t.lastWeek.agents, before)} the week before.</p>
+<p style="${P}">Across ${sites(t.sites)} measured by FetchedBy, <b>${pct(t.thisWeek.agents, now)}</b> of visits came from AI agents and bots, against ${pct(t.lastWeek.agents, before)} the week before.</p>
 ${movers.length ? table(['Busiest agents', 'Visits', ''], movers) : ''}
 ${t.newAgents.length ? `<p style="${P}">First seen this week: ${t.newAgents.map((a) => `<b>${e(a)}</b>`).join(', ')}.</p>` : ''}
 ${note ? note.split(/\n{2,}/).map((para) => `<p style="${P}">${e(para)}</p>`).join('') : ''}`;

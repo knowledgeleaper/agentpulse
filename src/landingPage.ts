@@ -36,7 +36,7 @@ export function renderLandingPage(opts: {
 
   const body = `
 <h1>Web analytics that can tell people from AI agents</h1>
-<p class="lede">A growing share of the requests to any public site now comes from ChatGPT fetching pages for its users, AI search indexers, training crawlers, headless browsers and MCP clients. Most analytics tools miss them, because they never run JavaScript, or file them away as bot noise. AgentPulse counts them alongside your human visitors and says which is which.</p>
+<p class="lede">A growing share of the requests to any public site now comes from ChatGPT fetching pages for its users, AI search indexers, training crawlers, headless browsers and MCP clients. Most analytics tools miss them, because they never run JavaScript, or file them away as bot noise. FetchedBy counts them alongside your human visitors and says which is which.</p>
 ${liveLine(opts.week)}
 ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${weekly.usd} a week, $${monthly.usd} for 30 days or $${annual.usd} a year, or <a href="/buy">buy now</a>. <strong>Nothing renews automatically.</strong></span></p>
 ` : ''}
@@ -67,7 +67,7 @@ ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free 
 <h2>Asking it questions</h2>
 <p>There's a dashboard, a JSON API, and an MCP server, so you can ask Claude or Cursor things like "how much of last week's /docs traffic was AI assistants?" The answers come from fixed, versioned metric definitions rather than SQL written on the fly.</p>
 <p>Hosted sites connect to the MCP server by URL:</p>
-<pre><code>claude mcp add --transport http agentpulse ${u}/mcp \\
+<pre><code>claude mcp add --transport http fetchedby ${u}/mcp \\
   --header "Authorization: Bearer $TOKEN"</code></pre>
 <p>Or use the JSON API directly:</p>
 <pre><code>curl "${u}/api/metric/actor_breakdown?siteId=my-site&amp;windowHours=168" \\
@@ -100,7 +100,7 @@ ${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a>, let an a
 `;
 
   return publicPage({
-    title: 'AgentPulse: web analytics that can tell people from AI agents',
+    title: 'FetchedBy: web analytics that can tell people from AI agents',
     description: `${repoUrl ? 'Open-source web' : 'Web'} analytics that separates human visitors from AI assistants, AI crawlers, browser agents and MCP clients. ${repoUrl ? 'Self-host free, or hosted' : 'Hosted'} from $${weekly.usd} a week.`,
     current: '/',
     links: opts.links,

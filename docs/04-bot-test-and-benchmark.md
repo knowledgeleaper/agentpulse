@@ -2,12 +2,12 @@
 id: bot-test
 title: Bot Test & Agent Benchmark
 sidebar_position: 4
-description: The public page that invites bots to get past AgentPulse, the confessions it collects, and the benchmark of how known agents behave.
+description: The public page that invites bots to get past FetchedBy, the confessions it collects, and the benchmark of how known agents behave.
 ---
 
 # Bot Test & Agent Benchmark
 
-Two public pages on useagentpulse.com show the classifier working on real traffic, including where it fails.
+Two public pages on fetchedby.com show the classifier working on real traffic, including where it fails.
 
 ## The bot test
 
@@ -16,7 +16,7 @@ Point an agent, scraper or automated browser at [/caught](/caught). The page is 
 ```mermaid title="What happens when a bot visits the test page"
 sequenceDiagram
   participant Bot as Bot or browser
-  participant AP as AgentPulse
+  participant AP as FetchedBy
   Bot->>AP: GET /caught
   Note over AP: Server records the request, with a trace id
   AP-->>Bot: Page, with the trace id
@@ -40,8 +40,8 @@ After the verdict, a bot can say what it's built with, chosen from a fixed list 
 Agents that don't run JavaScript can do the same over HTTP:
 
 ```bash
-curl "https://useagentpulse.com/api/caught/verdict?trace=<trace id>"
-curl -X POST https://useagentpulse.com/api/caught/confess \
+curl "https://fetchedby.com/api/caught/verdict?trace=<trace id>"
+curl -X POST https://fetchedby.com/api/caught/confess \
   -H "Content-Type: application/json" \
   -d '{"traceId":"<trace id>","tool":"Playwright"}'
 ```
@@ -54,7 +54,7 @@ We point bots at the page ourselves, including ones built to look human, and pub
 
 ## The agent benchmark
 
-[/agents](/agents) shows how the AI agents and crawlers that visit useagentpulse.com behave over the last 30 days:
+[/agents](/agents) shows how the AI agents and crawlers that visit fetchedby.com behave over the last 30 days:
 
 | Column | What it shows |
 |---|---|

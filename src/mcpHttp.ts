@@ -34,9 +34,9 @@ export const MCP_METHOD_NOT_ALLOWED: McpHttpReply = {
 export function mcpUnauthorized(publicUrl: string): McpHttpReply {
   return {
     status: 401,
-    headers: { 'content-type': 'application/json', 'www-authenticate': 'Bearer realm="agentpulse"' },
+    headers: { 'content-type': 'application/json', 'www-authenticate': 'Bearer realm="fetchedby"' },
     body: {
-      error: 'Send your AgentPulse API token as "Authorization: Bearer <token>".',
+      error: 'Send your FetchedBy API token as "Authorization: Bearer <token>".',
       getAToken: `POST ${publicUrl}/api/sites (x402) returns a site and a token; see ${publicUrl}/llms.txt`,
     },
   };

@@ -17,7 +17,7 @@ export async function startCreditTopUp(ctx: PaidContext, stripe: StripeConfig, a
   try {
     const session = await createCheckoutSession(stripe, {
       mode: 'payment',
-      line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: usd * 100, product_data: { name: `AgentPulse credit: $${usd}` } } }],
+      line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: usd * 100, product_data: { name: `FetchedBy credit: $${usd}` } } }],
       success_url: `${ctx.publicUrl}/credit/done?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${ctx.publicUrl}/credit`,
       metadata: { kind: 'credit', usd: String(usd), userId: userId === null ? '' : String(userId) },

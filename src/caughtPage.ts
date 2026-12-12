@@ -16,7 +16,7 @@ export function confessionTable(tally: ConfessionTally[]): string {
   return `<table><thead><tr><th>Tool</th><th class="num">Confessed</th><th class="num">Got past</th><th class="num">Caught</th></tr></thead><tbody>${tally
     .map((t) => `<tr><td>${escapeHtml(t.tool)}</td><td class="num">${formatCount(t.confessions)}</td><td class="num">${formatCount(t.gotPast)}</td><td class="num">${formatCount(t.confessions - t.gotPast)}</td></tr>`)
     .join('')}</tbody></table>
-<p class="small muted">Self-reported: anyone can press the button. "Got past" means AgentPulse had counted that visit as a person.</p>`;
+<p class="small muted">Self-reported: anyone can press the button. "Got past" means FetchedBy had counted that visit as a person.</p>`;
 }
 
 function outcome(t: SelfTest): string {
@@ -41,7 +41,7 @@ const SCRIPT = `
   var form = document.getElementById('confess'), result = document.getElementById('result');
   if (!meta) {
     call.textContent = 'Not recorded';
-    detail.textContent = "You're signed in to AgentPulse, so this visit is treated as the operator's and isn't measured. Try a private window.";
+    detail.textContent = "You're signed in to FetchedBy, so this visit is treated as the operator's and isn't measured. Try a private window.";
     form.hidden = true;
     return;
   }
@@ -79,7 +79,7 @@ export function renderCaughtPage(traceId: string | undefined, tally: ConfessionT
   const options = BOT_TOOLS.map((t) => `<option>${escapeHtml(t)}</option>`).join('');
   const body = `
 <h1>Can your bot get past us?</h1>
-<p class="lede">Point your agent, scraper or automated browser at this page. AgentPulse classifies every visit the same way it does for its customers, and below is what it decided about yours.</p>
+<p class="lede">Point your agent, scraper or automated browser at this page. FetchedBy classifies every visit the same way it does for its customers, and below is what it decided about yours.</p>
 <div class="verdict" aria-live="polite">
   <span class="muted small">We think you are</span>
   <p class="call" id="call">Checking…</p>
@@ -109,8 +109,8 @@ ${selfTestTable(selfTests)}
 `;
 
   return publicPage({
-    title: 'Can your bot get past us? · AgentPulse',
-    description: 'Send your agent, scraper or automated browser to this page and see whether AgentPulse spots it.',
+    title: 'Can your bot get past us? · FetchedBy',
+    description: 'Send your agent, scraper or automated browser to this page and see whether FetchedBy spots it.',
     current: '/caught',
     links,
     head: `<style>${PAGE_STYLES}</style>${headTags}`,

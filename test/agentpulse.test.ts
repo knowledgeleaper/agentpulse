@@ -282,7 +282,7 @@ test('HTTP handler enforces auth, ingests events, and serves overview, semantic 
 
     const htmlRes = await dispatchMockRequest(store, 'GET', '/', undefined, { cookie });
     assert.equal(htmlRes.status, 200);
-    assert.ok(htmlRes.body.includes('AgentPulse'));
+    assert.ok(htmlRes.body.includes('FetchedBy'));
   } finally {
     store.close();
   }
@@ -479,7 +479,7 @@ test('serves public Docusaurus-style docs with Mermaid diagrams and escapes raw 
   const pages = loadDocPages();
   assert.deepEqual(
     pages.map((p) => p.slug),
-    ['intro', 'why-agentpulse', 'how-it-works', 'bot-test', 'setup-tracking', 'plans-and-billing', 'mcp-and-api', 'deployment']
+    ['intro', 'why-fetchedby', 'how-it-works', 'bot-test', 'setup-tracking', 'plans-and-billing', 'mcp-and-api', 'deployment']
   );
   const titled = renderMarkdownToHtml('```mermaid title="How a visit is counted"\nflowchart LR\n  A --> B\n```');
   assert.ok(titled.html.includes('<figcaption class="code-head"><span>How a visit is counted</span></figcaption>'));
@@ -498,9 +498,9 @@ test('serves public Docusaurus-style docs with Mermaid diagrams and escapes raw 
     assert.ok(indexRes.body.includes('mermaid.initialize'));
     assert.ok(indexRes.body.includes('Sign In'));
 
-    const whyRes = await dispatchMockRequest(store, 'GET', '/docs/why-agentpulse');
+    const whyRes = await dispatchMockRequest(store, 'GET', '/docs/why-fetchedby');
     assert.equal(whyRes.status, 200);
-    assert.ok(whyRes.body.includes('Why AgentPulse Is Better'));
+    assert.ok(whyRes.body.includes('Why FetchedBy Is Better'));
     assert.ok(whyRes.body.includes('sequenceDiagram'));
 
     const missingRes = await dispatchMockRequest(store, 'GET', '/docs/does-not-exist');

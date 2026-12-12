@@ -30,11 +30,11 @@ export function openapi(ctx: DiscoveryContext) {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'AgentPulse',
+      title: 'FetchedBy',
       version: '0.1.0',
       description: `${SITE_SIGNUP_DESCRIPTION} Pricing: ${priceNote}. Agents pay with x402 (USDC on Base). Guide: ${ctx.publicUrl}/llms.txt`,
       ...(ctx.repoUrl ? { license: { name: 'MIT', url: ctx.repoUrl } } : {}),
-      contact: { name: 'AgentPulse', url: ctx.publicUrl, ...(ctx.contactEmail ? { email: ctx.contactEmail } : {}) },
+      contact: { name: 'FetchedBy', url: ctx.publicUrl, ...(ctx.contactEmail ? { email: ctx.contactEmail } : {}) },
       'x-logo': { url: `${ctx.publicUrl}/favicon.ico` },
     },
     servers: [{ url: ctx.publicUrl }],

@@ -94,7 +94,7 @@ ${opts.head ?? ''}
 </head>
 <body>
 <div class="wrap${opts.wide ? ' wide' : ''}">
-<header class="site"><a class="mark" href="/"><img src="/favicon.ico" alt="">AgentPulse</a><nav>${nav(opts.current, opts.links)}</nav></header>
+<header class="site"><a class="mark" href="/"><img src="/favicon.ico" alt="">FetchedBy</a><nav>${nav(opts.current, opts.links)}</nav></header>
 <main>
 ${opts.body}
 </main>

@@ -1,12 +1,12 @@
-# AgentPulse (v0.1.0)
+# FetchedBy (v0.1.0)
 
-**MIT-licensed, agent-native web and product analytics.** ([useagentpulse.com](https://useagentpulse.com))
+**MIT-licensed, agent-native web and product analytics.** ([fetchedby.com](https://fetchedby.com))
 
-AgentPulse unifies telemetry from **human browsers**, **headless computer-use browser agents**, **AI search/RAG fetchers**, **training crawlers**, and **MCP servers** into a single SQLite-backed event stream—without external dependencies or `npm install`.
+FetchedBy unifies telemetry from **human browsers**, **headless computer-use browser agents**, **AI search/RAG fetchers**, **training crawlers**, and **MCP servers** into a single SQLite-backed event stream—without external dependencies or `npm install`.
 
-## Why AgentPulse?
+## Why FetchedBy?
 
-Traditional trackers like Matomo treat browser JavaScript as the primary truth and bolt server-log AI tracking onto disconnected "no-visit" dashboards. AgentPulse treats Edge HTTP, Browser JS, and MCP tool calls as first-class surfaces:
+Traditional trackers like Matomo treat browser JavaScript as the primary truth and bolt server-log AI tracking onto disconnected "no-visit" dashboards. FetchedBy treats Edge HTTP, Browser JS, and MCP tool calls as first-class surfaces:
 
 - **Edge + JS Trace Deduplication:** Correlates Edge HTML fetches with Browser JS pageviews via `traceId` so human visits are enriched instead of double-counted, while non-JS AI fetches (`ChatGPT-User`, `PerplexityBot`, `/llms.txt`) are captured automatically.
 - **Multi-Actor Classification:** Separates `human`, `browser_agent` (Playwright/Operator/webdriver + low pointer entropy), `ai_user_proxy`, `ai_search_indexer`, `ai_trainer`, `mcp_client`, and `spoofed_or_scraper` (UA vs IP prefix mismatch).
@@ -53,4 +53,4 @@ docker compose up -d --build
 
 ## License & Donations
 
-AgentPulse is released under the **MIT License** (see [LICENSE](./LICENSE)). You are free to use, modify, self-host, or build commercial products on it, and you can support it through [GitHub Sponsors](https://github.com/sponsors/knowledgeleaper) or a hosted plan at [useagentpulse.com](https://useagentpulse.com).
+FetchedBy is released under the **MIT License** (see [LICENSE](./LICENSE)). You are free to use, modify, self-host, or build commercial products on it, and you can support it through [GitHub Sponsors](https://github.com/sponsors/knowledgeleaper) or a hosted plan at [fetchedby.com](https://fetchedby.com).

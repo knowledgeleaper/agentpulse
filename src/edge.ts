@@ -48,7 +48,7 @@ function edgeBehavior(emptyShell: boolean, ctx: EdgeRequestContext): BehavioralS
 }
 
 /**
- * Builds an AgentPulse http_edge payload and returns a traceId to inject into
+ * Builds an FetchedBy http_edge payload and returns a traceId to inject into
  * <meta name="agentpulse-trace" content="..."> so Browser JS events deduplicate cleanly.
  */
 export function buildEdgeEvent(ctx: EdgeRequestContext): {

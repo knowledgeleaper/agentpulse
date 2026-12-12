@@ -54,10 +54,10 @@ ${reports && !renewing ? `<label class="check"><input type="checkbox" name="repo
 ` : ''}<p class="no-renew"><strong>Plans do not renew automatically.</strong> You're charged once; nothing is taken again unless you choose to renew.</p>
 <button type="submit">Continue to payment</button>
 </form>
-<p class="small muted">Payment is handled by Stripe; card details never reach AgentPulse. Paying in USDC instead? Agents and wallets can use <a href="/llms.txt">x402</a>. Want your agent to buy sites itself? Give it <a href="/credit">prepaid credit</a>.</p>`;
+<p class="small muted">Payment is handled by Stripe; card details never reach FetchedBy. Paying in USDC instead? Agents and wallets can use <a href="/llms.txt">x402</a>. Want your agent to buy sites itself? Give it <a href="/credit">prepaid credit</a>.</p>`;
   return publicPage({
-    title: `${renewing ? 'Renew' : 'Buy'} by card · AgentPulse`,
-    description: 'Buy or renew a hosted AgentPulse site by card.',
+    title: `${renewing ? 'Renew' : 'Buy'} by card · FetchedBy`,
+    description: 'Buy or renew a hosted FetchedBy site by card.',
     current: '/buy',
     links,
     head: `<style>${BUY_FORM_STYLES}</style>${headTags}`,
@@ -79,7 +79,7 @@ export function siteSetup(siteId: string, token: string, publicUrl: string): str
 <h2>Tracking tag</h2>
 <pre><code>&lt;script defer src="${u}/tracker.js" data-site="${site}" data-endpoint="${u}/api/ingest"&gt;&lt;/script&gt;</code></pre>
 <h2>Ask it questions over MCP</h2>
-<pre><code>claude mcp add --transport http agentpulse ${u}/mcp \\
+<pre><code>claude mcp add --transport http fetchedby ${u}/mcp \\
   --header "Authorization: Bearer $TOKEN"</code></pre>`;
 }
 
@@ -108,8 +108,8 @@ function outcomeBody(view: PurchaseView, sessionId: string, publicUrl: string, e
 
 export function renderDonePage(view: PurchaseView, sessionId: string, publicUrl: string, links: PublicPageLinks, error?: string): string {
   return publicPage({
-    title: 'Payment · AgentPulse',
-    description: 'Your AgentPulse purchase.',
+    title: 'Payment · FetchedBy',
+    description: 'Your FetchedBy purchase.',
     current: '/buy',
     links,
     head: `<style>${BUY_FORM_STYLES}</style>${NOINDEX}`,
@@ -121,5 +121,5 @@ export function renderPurchaseProblem(state: 'unpaid' | 'unknown', links: Public
   const body = state === 'unpaid'
     ? '<h1>Payment not finished</h1><p>Stripe hasn\'t confirmed this payment yet. Refresh in a moment; if you cancelled it, <a href="/buy">start again</a>.</p>'
     : '<h1>Purchase not found</h1><p>This link doesn\'t match a payment. <a href="/buy">Buy a site</a>.</p>';
-  return publicPage({ title: 'Payment · AgentPulse', description: 'Your AgentPulse purchase.', current: '/buy', links, head: NOINDEX, body });
+  return publicPage({ title: 'Payment · FetchedBy', description: 'Your FetchedBy purchase.', current: '/buy', links, head: NOINDEX, body });
 }

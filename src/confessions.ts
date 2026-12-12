@@ -3,7 +3,7 @@ import type { BotTool } from './botTools.ts';
 
 export interface Confession { traceId: string; siteId: string; tool: BotTool; actorType: string; actorName: string; surface: string }
 export interface ConfessionTally { tool: string; confessions: number; gotPast: number }
-// AgentPulse's own attempts to get past its detector, published apart from visitors' confessions
+// FetchedBy's own attempts to get past its detector, published apart from visitors' confessions
 export interface SelfTest { tool: string; note: string; actorType: string; actorName: string; ranJs: boolean; at: string }
 
 // Owns the confessions table: bots that told us what they are, next to what we decided they were

@@ -5,9 +5,9 @@ sidebar_position: 1
 description: Unified analytics for humans, browser agents, AI fetchers, and MCP servers.
 ---
 
-# AgentPulse Documentation
+# FetchedBy Documentation
 
-**AgentPulse** is a web and product analytics platform built for the **agentic web**.
+**FetchedBy** is a web and product analytics platform built for the **agentic web**.
 
 Traditional analytics tools assume every visitor is a human using a JavaScript-enabled browser. Today, your site and docs are simultaneously consumed by five distinct actor types—and your AI coding agents increasingly need to query those metrics directly.
 
@@ -17,7 +17,7 @@ Every page in this documentation is public (no login required) and written in Do
 
 ## Architecture at a Glance
 
-```mermaid title="How events flow into AgentPulse"
+```mermaid title="How events flow into FetchedBy"
 flowchart LR
   subgraph Surfaces["Ingestion Surfaces"]
     EDGE["Edge / Server Middleware<br/>(HTTP status, TTFB, /llms.txt)"]
@@ -25,7 +25,7 @@ flowchart LR
     MCP["MCP / API Wrapper<br/>(Tool calls, latency, errors)"]
   end
 
-  subgraph Core["AgentPulse Core (Single Node Binary / Docker)"]
+  subgraph Core["FetchedBy Core (Single Node Binary / Docker)"]
     ING["POST /api/ingest"]
     DEDUP["Trace Deduplication<br/>(Edge + JS via traceId)"]
     CLS["Actor Classifier<br/>(Human, Browser Agent, AI Proxy, Crawler, MCP)"]

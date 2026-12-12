@@ -22,6 +22,7 @@ import { reportRoute } from './reportRoutes.ts';
 import { type CreditAttempt, type CreditNote, creditRenewal, creditSiteSignup } from './creditPurchases.ts';
 import type { HttpReply } from './x402Charge.ts';
 import { creditRoute } from './creditRoutes.ts';
+import { legacyHostsFromEnv, movedTo } from './legacyHost.ts';
 import { eventQuotaFor } from './eventQuota.ts';
 import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
@@ -58,7 +59,7 @@ function paidContext(store: AnalyticsStore): PaidContext {
     store,
     config: x402ConfigFromEnv(),
     plans: plansFromEnv(),
-    publicUrl: (process.env.AGENTPULSE_PUBLIC_URL || 'https://useagentpulse.com').replace(/\/+$/, ''),
+    publicUrl: (process.env.AGENTPULSE_PUBLIC_URL || 'https://fetchedby.com').replace(/\/+$/, ''),
     contactEmail: process.env.AGENTPULSE_CONTACT_EMAIL?.trim() || undefined,
     repoUrl: process.env.AGENTPULSE_REPO_URL?.trim() || undefined,
     cardCheckout: Boolean(stripeConfigFromEnv()),
@@ -188,7 +189,7 @@ function renderLoginHtml(needsSetup: boolean): string {
   const title = needsSetup ? 'Create Owner Account' : 'Sign In';
   const endpoint = needsSetup ? '/api/auth/setup' : '/api/auth/login';
   const subtitle = needsSetup
-    ? 'First-time setup: create your AgentPulse owner credentials.'
+    ? 'First-time setup: create your FetchedBy owner credentials.'
     : 'Sign in to access your web & agent analytics.';
 
   return `<!doctype html>
@@ -196,7 +197,7 @@ function renderLoginHtml(needsSetup: boolean): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>AgentPulse — ${title}</title>
+  <title>FetchedBy — ${title}</title>
   <style>
     :root { color-scheme: dark; --bg: #0b0e14; --card: #131823; --border: #232b3b; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --red: #f85149; }
     * { box-sizing: border-box; }
@@ -213,7 +214,7 @@ function renderLoginHtml(needsSetup: boolean): string {
 </head>
 <body>
   <form class="box" onsubmit="submitAuth(event)">
-    <h1>AgentPulse</h1>
+    <h1>FetchedBy</h1>
     <p>${subtitle}</p>
     <label for="email">Email</label>
     <input id="email" type="email" required autocomplete="email" placeholder="you@example.com" />
@@ -257,7 +258,7 @@ function renderDashboardHtml(user: UserRecord): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>AgentPulse — Agent-Native Web Analytics</title>
+  <title>FetchedBy — Agent-Native Web Analytics</title>
   <style>
     :root { color-scheme: dark; --bg: #0b0e14; --card: #131823; --border: #232b3b; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --green: #3fb950; --amber: #d29922; --red: #f85149; }
     * { box-sizing: border-box; }
@@ -289,7 +290,7 @@ function renderDashboardHtml(user: UserRecord): string {
 <body>
   <header>
     <div>
-      <h1>AgentPulse</h1>
+      <h1>FetchedBy</h1>
       <div class="sub">MIT-licensed unified telemetry for Humans, Browser Agents, AI Crawlers, and MCP Servers</div>
     </div>
     <div class="actions">
@@ -460,6 +461,13 @@ export async function handleAnalyticsRequest(
   const url = new URL(req.url ?? '/', 'http://localhost');
   const pathname = url.pathname;
   const ingestHeaders = pathname === '/api/ingest' ? ingestCorsHeaders(req) : {};
+
+  const moved = movedTo(req.method ?? 'GET', req.headers.host, pathname, url.search, paidContext(store).publicUrl, legacyHostsFromEnv());
+  if (moved) {
+    res.writeHead(301, { location: moved, 'cache-control': 'public, max-age=86400' });
+    res.end();
+    return;
+  }
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {

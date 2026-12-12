@@ -3,7 +3,7 @@ import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 const NOINDEX = '<meta name="robots" content="noindex">';
 
 const page = (title: string, body: string, links: PublicPageLinks) =>
-  publicPage({ title: `${title} · AgentPulse`, description: title, current: '', links, head: NOINDEX, body: `<h1>${escapeHtml(title)}</h1>${body}` });
+  publicPage({ title: `${title} · FetchedBy`, description: title, current: '', links, head: NOINDEX, body: `<h1>${escapeHtml(title)}</h1>${body}` });
 
 export const renderReportConfirmed = (siteId: string, email: string, links: PublicPageLinks) =>
   page('Weekly report confirmed', `<p class="lede">${escapeHtml(email)} will get the report for <code>${escapeHtml(siteId)}</code> every Monday morning (UTC). Each one has a one-click unsubscribe link.</p>`, links);

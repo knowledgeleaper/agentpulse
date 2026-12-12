@@ -40,7 +40,7 @@ export async function startCardCheckout(ctx: PaidContext, stripe: StripeConfig, 
       mode: 'payment',
       line_items: [{
         quantity: 1,
-        price_data: { currency: 'usd', unit_amount: cents(plan), product_data: { name: `AgentPulse ${what}: ${f.siteId}, ${plan.days} days` } },
+        price_data: { currency: 'usd', unit_amount: cents(plan), product_data: { name: `FetchedBy ${what}: ${f.siteId}, ${plan.days} days` } },
       }],
       success_url: `${ctx.publicUrl}/buy/done?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${ctx.publicUrl}${back}`,

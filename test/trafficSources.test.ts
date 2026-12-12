@@ -23,14 +23,14 @@ test('sources are named from the referrer or a ref / utm_source tag', () => {
 test('a visit from Hacker News is counted once, keeps its session, and shows on the demo', async () => {
   const store = new AnalyticsStore(':memory:', 'salt');
   try {
-    const page = await call(store, 'GET', '/?ref=hn', undefined, { 'user-agent': chrome, referer: 'https://news.ycombinator.com/', host: 'useagentpulse.com' });
+    const page = await call(store, 'GET', '/?ref=hn', undefined, { 'user-agent': chrome, referer: 'https://news.ycombinator.com/', host: 'fetchedby.com' });
     const traceId = /name="agentpulse-trace" content="([^"]+)"/.exec(page.text)![1];
     await call(store, 'POST', '/api/ingest', {
       siteId: 'useagentpulse', traceId, sessionId: 'sess-1', surface: 'web_js', eventName: 'pageview',
       path: '/?ref=hn', referrer: 'https://news.ycombinator.com/', behavior: { pointerEntropy: 0.6 },
     });
     // Clicking through to the docs is navigation, not a new arrival
-    await call(store, 'GET', '/docs', undefined, { 'user-agent': chrome, referer: 'https://useagentpulse.com/?ref=hn', host: 'useagentpulse.com' });
+    await call(store, 'GET', '/docs', undefined, { 'user-agent': chrome, referer: 'https://fetchedby.com/?ref=hn', host: 'fetchedby.com' });
     await call(store, 'GET', '/llms.txt', undefined, { 'user-agent': 'ChatGPT-User/1.0', referer: 'https://spam.example/' });
 
     const rows = store.db.prepare("SELECT path, session_id AS sessionId, referrer FROM events WHERE site_id = 'useagentpulse' ORDER BY id").all() as Array<{ path: string; sessionId: string | null; referrer: string | null }>;

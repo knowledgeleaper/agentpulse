@@ -7,7 +7,7 @@ description: The free trial, paying by card or with x402, the monthly event allo
 
 # Plans, Trial & Billing
 
-A hosted site on useagentpulse.com is paid for per site, in advance. **Nothing renews or charges automatically.** Self-hosting is free and has none of the limits below.
+A hosted site on fetchedby.com is paid for per site, in advance. **Nothing renews or charges automatically.** Self-hosting is free and has none of the limits below.
 
 | Plan | Price | How to pay |
 |---|---|---|
@@ -35,7 +35,7 @@ People can start one at [/try](/try): keep the suggested site ID (three random n
 Agents can start one with a single request:
 
 ```bash
-curl -X POST https://useagentpulse.com/api/trial \
+curl -X POST https://fetchedby.com/api/trial \
   -H "Content-Type: application/json" \
   -d '{"siteId":"my-site"}'
 # 201 {"site":{"siteId":"my-site"},"token":"ap_agent_…","plan":{"id":"trial","paidUntil":"…"},"mcp":{…},"tracker":"<script …>"}
@@ -47,7 +47,7 @@ One trial can be started per network per day, and there's a daily total across e
 
 ## Paying by card
 
-[/buy](/buy) takes a card through Stripe for a week, 30 days or a year; card details never reach AgentPulse. After paying you see the API token once, then can set an email and password for the dashboard.
+[/buy](/buy) takes a card through Stripe for a week, 30 days or a year; card details never reach FetchedBy. After paying you see the API token once, then can set an email and password for the dashboard.
 
 To renew a site by card, use `/buy/renew?site=<siteId>`. The time is added to whatever is left, so renewing early loses nothing. Buying a plan during a trial adds the paid time after the trial ends.
 
@@ -58,7 +58,7 @@ If someone else takes the site ID you chose while you're paying, the payment is 
 Without credentials, `POST /api/sites` answers `402 Payment Required` with an [x402 v2](https://x402.org) offer in the `PAYMENT-REQUIRED` header. Repeat the request with a signed payment in `PAYMENT-SIGNATURE` (any x402 client does this, for example `@x402/fetch`) to get the site and a token scoped to that site only.
 
 ```bash
-curl -i -X POST https://useagentpulse.com/api/sites \
+curl -i -X POST https://fetchedby.com/api/sites \
   -H "Content-Type: application/json" \
   -d '{"siteId":"my-docs","plan":"monthly"}'
 # 402 Payment Required … retry with PAYMENT-SIGNATURE → 201 {"site":…,"token":"ap_agent_…","tracker":"<script …>"}
@@ -80,18 +80,18 @@ flowchart LR
 ```
 
 ```bash title="Spend and check credit"
-curl -X POST https://useagentpulse.com/api/sites \
+curl -X POST https://fetchedby.com/api/sites \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"siteId":"my-site","plan":"monthly"}'
 # 201 {"site":{…},"plan":{…},"credit":{"spentUsd":5,"balanceUsd":5}}
 
-curl https://useagentpulse.com/api/credit -H "Authorization: Bearer $TOKEN"
+curl https://fetchedby.com/api/credit -H "Authorization: Bearer $TOKEN"
 ```
 
 - **Nothing renews or tops up automatically.** A lapsed site never takes credit by itself; the agent asks to renew.
 - **Daily cap:** an agent can spend at most $20 a day by default, so a leaked token can't drain the balance. Change it with `PUT /api/credit/limit {"dailyCapUsd": 50}`, or `null` for no cap.
 - **Topping up:** `POST /api/credit/topup {"usd":10}` returns a card payment link the agent can send you; the credit goes to the same account.
-- **Credit never expires.** Unused credit can be refunded within 30 days of buying it. Credit only pays for AgentPulse and can't be withdrawn or transferred.
+- **Credit never expires.** Unused credit can be refunded within 30 days of buying it. Credit only pays for FetchedBy and can't be withdrawn or transferred.
 - The dashboard shows the balance, and agents can read it over MCP with `get_credit`.
 
 ## Weekly email report
@@ -101,12 +101,12 @@ Give your email when you start a trial or buy a site and tick the weekly report,
 - how many people, AI agents and bots, and unconfirmed browsers visited, against the week before;
 - which agents came, and the pages visited most;
 - pages AI fetchers couldn't read;
-- what's new in AI agent traffic across every site AgentPulse measures: the share of visits from agents, the busiest agents and agents seen for the first time.
+- what's new in AI agent traffic across every site FetchedBy measures: the share of visits from agents, the busiest agents and agents seen for the first time.
 
 Each address confirms by email before anything is sent, and every report has a one-click unsubscribe link. Up to 5 addresses per site. With an API token you can add one at any time:
 
 ```bash title="Ask for the weekly report"
-curl -X POST https://useagentpulse.com/api/sites/my-site/reports \
+curl -X POST https://fetchedby.com/api/sites/my-site/reports \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"email":"you@example.com"}'
 # 202 {"message":"Check you@example.com for a link to confirm the weekly report."}

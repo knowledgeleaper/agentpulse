@@ -98,7 +98,7 @@ test('SES mail is a signed POST to the region endpoint', async () => {
     seen = { url, init };
     return new Response('{"MessageId":"x"}', { status: 200 });
   }) as unknown as typeof fetch;
-  const mailer = new SesMailer({ region: 'eu-west-1', accessKeyId: 'AKIDEXAMPLE', secretAccessKey: 'secret', from: 'AgentPulse <r@example.com>' }, fake);
+  const mailer = new SesMailer({ region: 'eu-west-1', accessKeyId: 'AKIDEXAMPLE', secretAccessKey: 'secret', from: 'FetchedBy <r@example.com>' }, fake);
   await mailer.send({ to: 'me@example.com', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi', headers: { 'List-Unsubscribe': '<https://x>' } });
   assert.equal(seen?.url, 'https://email.eu-west-1.amazonaws.com/v2/email/outbound-emails');
   const headers = seen?.init.headers as Record<string, string>;

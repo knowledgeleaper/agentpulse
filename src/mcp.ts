@@ -15,12 +15,12 @@ export interface JsonRpcRequest {
 const MCP_TOOLS = [
   {
     name: 'list_sites',
-    description: 'List all registered websites/properties tracked in AgentPulse along with 24h event counts.',
+    description: 'List all registered websites/properties tracked in FetchedBy along with 24h event counts.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'list_metrics',
-    description: 'List all deterministic semantic analytics metrics supported by AgentPulse.',
+    description: 'List all deterministic semantic analytics metrics supported by FetchedBy.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -82,7 +82,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'get_credit',
-    description: 'The prepaid AgentPulse credit on this account: balance, daily spending cap, recent spending, and how to spend it or ask your owner to top it up.',
+    description: 'The prepaid FetchedBy credit on this account: balance, daily spending cap, recent spending, and how to spend it or ask your owner to top it up.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -110,7 +110,7 @@ export function handleMcpRequest(
       result: {
         protocolVersion: PROTOCOL_VERSIONS.includes(String(req.params?.protocolVersion)) ? req.params?.protocolVersion : PROTOCOL_VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'agentpulse-mcp', version: '0.1.0' },
+        serverInfo: { name: 'fetchedby', version: '0.1.0' },
       },
     };
   }
@@ -197,7 +197,7 @@ export function handleMcpRequest(
 }
 
 /**
- * Starts a stdio MCP server so Claude Code, Cursor, or Claude Desktop can query AgentPulse directly.
+ * Starts a stdio MCP server so Claude Code, Cursor, or Claude Desktop can query FetchedBy directly.
  */
 export function startStdioMcpServer(store: AnalyticsStore): void {
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -223,7 +223,7 @@ export function startStdioMcpServer(store: AnalyticsStore): void {
 }
 
 /**
- * Helper SDK for external MCP server builders to report tool-call telemetry into AgentPulse.
+ * Helper SDK for external MCP server builders to report tool-call telemetry into FetchedBy.
  */
 export async function instrumentMcpTool<T>(
   options: {

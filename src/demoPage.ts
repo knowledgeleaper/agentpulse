@@ -50,7 +50,7 @@ function rangePicker(current: DemoRange): string {
 }
 
 function emptyState(): string {
-  return `<p>No visits recorded in this range yet. This page shows live traffic to useagentpulse.com, so it fills in as people and agents arrive.</p>`;
+  return `<p>No visits recorded in this range yet. This page shows live traffic to fetchedby.com, so it fills in as people and agents arrive.</p>`;
 }
 
 export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags: string): string {
@@ -64,10 +64,10 @@ export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags:
   const agents = data.namedAgents.map((a) => ({ label: a.actorName, detail: actorLabel(a.actorType), value: a.visits, agent: true }));
 
   const body = data.visits === 0
-    ? `<h1>Who reads useagentpulse.com</h1>${rangePicker(data.range)}${emptyState()}`
+    ? `<h1>Who reads fetchedby.com</h1>${rangePicker(data.range)}${emptyState()}`
     : `
-<h1>Who reads useagentpulse.com</h1>
-<p class="lede">This is AgentPulse measuring its own site, live. Every request to the pages, docs, <code>llms.txt</code> and the OpenAPI spec is recorded at the server, so the AI fetchers that never run JavaScript are counted too.</p>
+<h1>Who reads fetchedby.com</h1>
+<p class="lede">This is FetchedBy measuring its own site, live. Every request to the pages, docs, <code>llms.txt</code> and the OpenAPI spec is recorded at the server, so the AI fetchers that never run JavaScript are counted too.</p>
 ${rangePicker(data.range)}
 <p class="hero">${share}%</p>
 <p class="muted">of ${formatCount(data.visits)} visits in the ${range.label.toLowerCase()} came from agents and bots. Another ${Math.round((data.unconfirmed / data.visits) * 100)}% looked like browsers but never ran the page script, so they aren't counted as people: most are bots, some are people who block scripts.</p>
@@ -119,8 +119,8 @@ ${data.readinessIssues.length
 `;
 
   return publicPage({
-    title: 'Live data · AgentPulse',
-    description: 'Live analytics for useagentpulse.com: how much of its traffic is people, and how much is AI agents and bots.',
+    title: 'Live data · FetchedBy',
+    description: 'Live analytics for fetchedby.com: how much of its traffic is people, and how much is AI agents and bots.',
     current: '/demo',
     wide: true,
     links,

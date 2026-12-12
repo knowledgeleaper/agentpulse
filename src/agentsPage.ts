@@ -60,7 +60,7 @@ export function renderAgentsPage(rows: AgentStats[], tally: ConfessionTally[], s
 
   const body = `
 <h1>Agent benchmark</h1>
-<p class="lede">How the AI agents and crawlers that visit useagentpulse.com behave: whether they say who they are, how much they read, and whether they fetch <code>robots.txt</code> and <code>llms.txt</code>. Live, from the last ${BENCHMARK_DAYS} days.</p>
+<p class="lede">How the AI agents and crawlers that visit fetchedby.com behave: whether they say who they are, how much they read, and whether they fetch <code>robots.txt</code> and <code>llms.txt</code>. Live, from the last ${BENCHMARK_DAYS} days.</p>
 <div class="scroll"><table class="bench">
 <thead><tr><th>Agent</th><th>Operator</th><th>Says who it is</th>${HEAD}</tr></thead>
 <tbody>${ROSTER.map((a) => rosterRow(a, byName)).join('')}</tbody>
@@ -79,16 +79,16 @@ ${selfTestTable(selfTests)}
 
 <h2>How agents are identified</h2>
 <dl class="kinds">
-<dt>Signed requests</dt><dd>The agent signs each request (<a href="https://datatracker.ietf.org/doc/draft-meunier-webbotauth-httpsig-protocol/">Web Bot Auth</a>) and names its operator in a <code>Signature-Agent</code> header. AgentPulse reads that header but doesn't check the signature yet, so it's as trustworthy as a User-Agent for now.</dd>
+<dt>Signed requests</dt><dd>The agent signs each request (<a href="https://datatracker.ietf.org/doc/draft-meunier-webbotauth-httpsig-protocol/">Web Bot Auth</a>) and names its operator in a <code>Signature-Agent</code> header. FetchedBy reads that header but doesn't check the signature yet, so it's as trustworthy as a User-Agent for now.</dd>
 <dt>User-Agent</dt><dd>The agent names itself in its User-Agent. Anyone can send any User-Agent; ChatGPT-User is also checked against OpenAI's published IP ranges.</dd>
-<dt>Doesn't</dt><dd>It looks like an ordinary browser. AgentPulse counts it as a person unless it trips the automation checks, so these agents are undercounted everywhere, here included.</dd>
+<dt>Doesn't</dt><dd>It looks like an ordinary browser. FetchedBy counts it as a person unless it trips the automation checks, so these agents are undercounted everywhere, here included.</dd>
 </dl>
 <p class="small muted">Pages counts distinct pages. "Ran JS" is the share of visits where the page script also reported in, which only a full browser does. Visits by the site's operator aren't counted. Updated every minute.</p>
 `;
 
   return publicPage({
-    title: 'Agent benchmark · AgentPulse',
-    description: 'Which AI agents visit useagentpulse.com and how they behave: Grok, Muse, Browserbase, Kernel, ChatGPT, Claude, Perplexity and more.',
+    title: 'Agent benchmark · FetchedBy',
+    description: 'Which AI agents visit fetchedby.com and how they behave: Grok, Muse, Browserbase, Kernel, ChatGPT, Claude, Perplexity and more.',
     current: '/agents',
     wide: true,
     links,

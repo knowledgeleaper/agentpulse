@@ -3,15 +3,15 @@
 export const SITE_SIGNUP_ROUTE = '/api/sites';
 
 export const SITE_SIGNUP_DESCRIPTION =
-  'Create an AgentPulse analytics site: agent-native web analytics that separates humans, browser agents, AI ' +
+  'Create an FetchedBy analytics site: agent-native web analytics that separates humans, browser agents, AI ' +
   'fetchers, crawlers and MCP clients. Up to 100,000 events a month: $2/week, $5/30 days or $50/365 days. Returns the site and a ' +
-  'Bearer API token scoped to it for /api/overview, /api/metric/* and /api/events. Guide: https://useagentpulse.com/llms.txt';
+  'Bearer API token scoped to it for /api/overview, /api/metric/* and /api/events. Guide: https://fetchedby.com/llms.txt';
 
 const EXAMPLE = {
   site: { siteId: 'my-docs', name: 'My Docs', domain: 'docs.example.com', hasIngestKey: false },
   token: 'ap_agent_9xQe...',
-  plan: { id: 'monthly', paidUntil: '2027-01-07T00:00:00.000Z', renew: 'https://useagentpulse.com/api/sites/my-docs/renew' },
-  tracker: '<script src="https://useagentpulse.com/tracker.js" data-site="my-docs" data-endpoint="https://useagentpulse.com/api/ingest" defer></script>',
+  plan: { id: 'monthly', paidUntil: '2027-01-07T00:00:00.000Z', renew: 'https://fetchedby.com/api/sites/my-docs/renew' },
+  tracker: '<script src="https://fetchedby.com/tracker.js" data-site="my-docs" data-endpoint="https://fetchedby.com/api/ingest" defer></script>',
 };
 
 const SCHEMA = {
@@ -74,7 +74,7 @@ const RENEWAL_SCHEMA = {
         method: { type: 'string', enum: ['POST'] },
         pathParams: {
           type: 'object',
-          properties: { siteId: { type: 'string', description: 'A site bought on AgentPulse' } },
+          properties: { siteId: { type: 'string', description: 'A site bought on FetchedBy' } },
           required: ['siteId'],
         },
         queryParams: {

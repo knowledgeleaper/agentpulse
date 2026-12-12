@@ -15,7 +15,7 @@ import { operatorNote, weeklyReport } from './weeklyReport.ts';
 import { createAnalyticsServer } from './server.ts';
 
 const dbPath = process.env.AGENTPULSE_DB || './data/agentpulse.sqlite';
-const publicUrl = (process.env.AGENTPULSE_PUBLIC_URL || 'https://useagentpulse.com').replace(/\/+$/, '');
+const publicUrl = (process.env.AGENTPULSE_PUBLIC_URL || 'https://fetchedby.com').replace(/\/+$/, '');
 const command = process.argv[2] ?? 'serve';
 const port = Number(process.env.PORT ?? '4310');
 
@@ -45,7 +45,7 @@ if (command === 'serve') {
   console.log(`Weekly email reports: ${mailer ? 'on' : 'off (no SES settings)'}`);
   const server = createAnalyticsServer(store);
   server.listen(port, () => {
-    console.log(`AgentPulse listening on http://localhost:${port} (db: ${dbPath})`);
+    console.log(`FetchedBy listening on http://localhost:${port} (db: ${dbPath})`);
   });
 } else if (command === 'create-user') {
   const email = getArgFlag('--email');

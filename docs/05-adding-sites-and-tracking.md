@@ -7,7 +7,7 @@ description: How to register websites, install the head script, correlate Edge r
 
 # Adding Sites & Setting Up Tracking
 
-AgentPulse supports multiple independent websites out of the box, isolated by `siteId`.
+FetchedBy supports multiple independent websites out of the box, isolated by `siteId`.
 
 ## Step 1: Register a Site
 
@@ -15,13 +15,13 @@ AgentPulse supports multiple independent websites out of the box, isolated by `s
 - **API:** `POST /api/sites` with an owner session cookie or `Bearer` token:
 
 ```bash
-curl -X POST https://useagentpulse.com/api/sites \
+curl -X POST https://fetchedby.com/api/sites \
   -H "Authorization: Bearer $AGENTPULSE_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"siteId":"my-blog","name":"My Blog","domain":"blog.example.com","ingestKey":"optional-key"}'
 ```
 
-- **Hosted on useagentpulse.com:** start a [free 14-day trial](/try), [buy a site by card](/buy), or let an agent pay with x402. All three are described in [Plans, Trial & Billing](/docs/plans-and-billing).
+- **Hosted on fetchedby.com:** start a [free 14-day trial](/try), [buy a site by card](/buy), or let an agent pay with x402. All three are described in [Plans, Trial & Billing](/docs/plans-and-billing).
 
 - **Zero-config auto-registration:** If a site does not have an `ingestKey`, sending any event with `siteId: "my-blog"` automatically registers it in the `sites` table.
 
@@ -32,14 +32,14 @@ Place this in the `<head>` of your site to track human visits, Web Vitals durati
 ```html
 <script
   defer
-  src="https://useagentpulse.com/tracker.js"
+  src="https://fetchedby.com/tracker.js"
   data-site="my-blog"
-  data-endpoint="https://useagentpulse.com/api/ingest"
+  data-endpoint="https://fetchedby.com/api/ingest"
 ></script>
 ```
 
 :::tip
-If you configured an `ingestKey` on that site, append `?key=your-ingest-key` to `data-endpoint` (for example, `https://useagentpulse.com/api/ingest?key=your-ingest-key`).
+If you configured an `ingestKey` on that site, append `?key=your-ingest-key` to `data-endpoint` (for example, `https://fetchedby.com/api/ingest?key=your-ingest-key`).
 :::
 
 Send custom conversion or product events anywhere in your frontend JavaScript:
@@ -66,7 +66,7 @@ Because `ChatGPT-User`, `Claude-User`, and `PerplexityBot` do not run `<script>`
 sequenceDiagram
   participant Visitor as Visitor / AI Fetcher
   participant Edge as Your Server / Edge Worker
-  participant AP as AgentPulse (/api/ingest)
+  participant AP as FetchedBy (/api/ingest)
 
   Visitor->>Edge: GET /pricing
   Edge->>AP: POST http_edge event (traceId=abc, statusCode=200, htmlBodySample)
@@ -92,7 +92,7 @@ const { traceId, payload } = buildEdgeEvent({
   ip: req.headers.get('cf-connecting-ip') ?? undefined,
   statusCode: 200,
   htmlBodySample: html,
-  // Lets AgentPulse spot programs that send a browser user agent but not the headers real browsers send
+  // Lets FetchedBy spot programs that send a browser user agent but not the headers real browsers send
   secFetch: { mode: req.headers.get('sec-fetch-mode') ?? undefined, dest: req.headers.get('sec-fetch-dest') ?? undefined },
 });
 

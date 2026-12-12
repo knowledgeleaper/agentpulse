@@ -1,19 +1,19 @@
 ---
-id: why-agentpulse
-title: Why AgentPulse vs. Matomo
+id: why-fetchedby
+title: Why FetchedBy vs. Matomo
 sidebar_position: 2
-description: How AgentPulse improves on Matomo and lightweight JS-only trackers in the agentic era.
+description: How FetchedBy improves on Matomo and lightweight JS-only trackers in the agentic era.
 ---
 
-# Why AgentPulse Is Better for the Agentic Age
+# Why FetchedBy Is Better for the Agentic Age
 
 Matomo was designed in the late-2000s PHP/MySQL era as a full-featured Google Analytics replacement for human browser sessions. Lightweight alternatives like Plausible and Umami modernized the UI and dropped cookies, but remained **browser-JavaScript trackers**.
 
-AgentPulse starts from a different premise: **Edge HTTP, Browser JS, and MCP tool calls are equal first-class surfaces.**
+FetchedBy starts from a different premise: **Edge HTTP, Browser JS, and MCP tool calls are equal first-class surfaces.**
 
 ## Side-by-Side Comparison
 
-| Capability | Matomo | Plausible / Umami | AgentPulse |
+| Capability | Matomo | Plausible / Umami | FetchedBy |
 | :--- | :--- | :--- | :--- |
 | **Runtime & Setup** | PHP + MySQL/MariaDB + cron archiving | Elixir/Postgres/ClickHouse or Next.js/Postgres | **Single Node 26 process + embedded SQLite WAL** |
 | **Non-JS AI Fetchers** | Requires external Cloudflare/server log pipelines | Missed completely by JS snippet | **First-class Edge helper (`buildEdgeEvent`)** |
@@ -30,7 +30,7 @@ sequenceDiagram
   participant AI as ChatGPT-User / Perplexity
   participant Human as Human Visitor
   participant Matomo as Traditional JS Tracker
-  participant AP as AgentPulse
+  participant AP as FetchedBy
 
   AI->>Matomo: GET /pricing (no JS executed)
   Note over Matomo: Blind spot unless external log push is bolted on
@@ -43,5 +43,5 @@ sequenceDiagram
 ```
 
 :::note
-Keeping Edge fetches and Browser JS in the same `events` table lets AgentPulse detect **temporal AI-to-Human attribution**—for example, surfacing when `ChatGPT-User` fetches `/pricing` right before direct human visits spike on `/pricing`.
+Keeping Edge fetches and Browser JS in the same `events` table lets FetchedBy detect **temporal AI-to-Human attribution**—for example, surfacing when `ChatGPT-User` fetches `/pricing` right before direct human visits spike on `/pricing`.
 :::

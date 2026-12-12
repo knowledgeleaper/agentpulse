@@ -5,7 +5,7 @@ sidebar_position: 3
 description: Deep dive into trace deduplication, actor classification, privacy hashing, and semantic metrics.
 ---
 
-# How AgentPulse Works
+# How FetchedBy Works
 
 Every incoming event—whether from Edge middleware, `tracker.js`, or an MCP wrapper—flows through three deterministic stages before landing in SQLite.
 
@@ -63,7 +63,7 @@ A real browser driven by an agent, such as a computer-use agent working in someo
 
 ## 2. Privacy-Preserving Actor IDs
 
-AgentPulse is **cookieless by default**. When no explicit `actorId` is provided, `computeActorId` generates a 16-character SHA-256 prefix from:
+FetchedBy is **cookieless by default**. When no explicit `actorId` is provided, `computeActorId` generates a 16-character SHA-256 prefix from:
 
 ```text
 SHA256(YYYY-MM-DD | siteId | ip | userAgent | mcpClientName | AGENTPULSE_SALT)
@@ -89,13 +89,13 @@ The lookup uses [IP Geolocation by DB-IP](https://db-ip.com), whose free Lite da
 
 ## 3. AI Readiness Diagnostics
 
-When an Edge collector passes an HTML sample or status code, AgentPulse automatically checks for two common causes of invisible AI search traffic:
+When an Edge collector passes an HTML sample or status code, FetchedBy automatically checks for two common causes of invisible AI search traffic:
 1. **Blocked / Rate-Limited Fetches:** Status `>= 400` (`403` Cloudflare WAF blocks, `429` rate limits) on `ai_user_proxy` or `ai_search_indexer` actors.
 2. **Empty JS Shells (`detectEmptyShell`):** HTML pages containing `<div id="root">`, `app`, or `__next` with `<120` characters of readable text after stripping `<script>` and `<style>` tags—meaning non-JS AI fetchers saw a blank page.
 
 ## 4. Deterministic Semantic Metric Layer
 
-Rather than letting LLMs write arbitrary SQL over raw tables (which often double-counts merged events or forgets bot filters), AgentPulse exposes a versioned metric registry (`SEMANTIC_METRICS`):
+Rather than letting LLMs write arbitrary SQL over raw tables (which often double-counts merged events or forgets bot filters), FetchedBy exposes a versioned metric registry (`SEMANTIC_METRICS`):
 
 | Metric Name | What It Computes |
 | :--- | :--- |

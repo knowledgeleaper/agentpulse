@@ -19,7 +19,7 @@ export function wellKnownX402(ctx: DiscoveryContext) {
     instructions: guidance(ctx),
     x402Version: 2,
     kind: 'resource-server',
-    name: 'AgentPulse',
+    name: 'FetchedBy',
     description: SITE_SIGNUP_DESCRIPTION,
     routeTemplates: ['/api/sites', '/api/sites/:siteId/renew'],
     accepts: [{ scheme: 'exact', network: 'eip155:8453', asset: 'USDC' }],
@@ -30,15 +30,15 @@ export function wellKnownX402(ctx: DiscoveryContext) {
 }
 
 export function agentsJson(ctx: DiscoveryContext) {
-  const action = (operationId: string) => ({ id: `${operationId}_action`, sourceId: 'agentpulse', operationId });
+  const action = (operationId: string) => ({ id: `${operationId}_action`, sourceId: 'fetchedby', operationId });
   const flow = (id: string, title: string, description: string, operations: string[]) => ({
     id, title, description, actions: operations.map(action), links: [],
     fields: { parameters: [], requestBody: {}, responses: { success: { type: 'object' } } },
   });
   return {
     agentsJson: '0.1.0',
-    info: { title: 'AgentPulse', version: '0.1.0', description: SITE_SIGNUP_DESCRIPTION },
-    sources: [{ id: 'agentpulse', path: `${ctx.publicUrl}/openapi.json`, description: 'The API, with x402 payment on site creation and renewal' }],
+    info: { title: 'FetchedBy', version: '0.1.0', description: SITE_SIGNUP_DESCRIPTION },
+    sources: [{ id: 'fetchedby', path: `${ctx.publicUrl}/openapi.json`, description: 'The API, with x402 payment on site creation and renewal' }],
     mcp: { url: `${ctx.publicUrl}/mcp`, transport: 'streamable-http', auth: 'Bearer token from POST /api/sites' },
     overrides: [],
     flows: [

@@ -7,17 +7,17 @@ description: Query analytics from Claude Code or Cursor via MCP, and instrument 
 
 # MCP Server & Semantic API
 
-AgentPulse works on **both sides** of the Model Context Protocol (MCP):
-1. **AgentPulse as an MCP Server:** Your coding or ops agents query AgentPulse directly over stdio JSON-RPC 2.0.
-2. **AgentPulse as MCP Telemetry:** Your own remote MCP servers report tool-call usage, latency, and failures into AgentPulse.
+FetchedBy works on **both sides** of the Model Context Protocol (MCP):
+1. **FetchedBy as an MCP Server:** Your coding or ops agents query FetchedBy directly over stdio JSON-RPC 2.0.
+2. **FetchedBy as MCP Telemetry:** Your own remote MCP servers report tool-call usage, latency, and failures into FetchedBy.
 
-```mermaid title="AgentPulse as an MCP server, and as telemetry for yours"
+```mermaid title="FetchedBy as an MCP server, and as telemetry for yours"
 flowchart LR
   subgraph External["Your Product's MCP Server"]
     TOOL["Tool Handler<br/>(instrumentMcpTool)"]
   end
 
-  subgraph AP["AgentPulse"]
+  subgraph AP["FetchedBy"]
     ING["POST /api/ingest"]
     DB[("SQLite Events")]
     SRV["Stdio MCP Server<br/>(npm run mcp)"]
@@ -31,16 +31,16 @@ flowchart LR
   DB --> SRV <-- "JSON-RPC 2.0" --> CLAUDE
 ```
 
-## Querying AgentPulse from Claude Code or Cursor
+## Querying FetchedBy from Claude Code or Cursor
 
 **Hosted (or any running server):** connect to the remote MCP endpoint over Streamable HTTP, using the API token for your site:
 
 ```bash
-claude mcp add --transport http agentpulse https://useagentpulse.com/mcp \
+claude mcp add --transport http fetchedby https://fetchedby.com/mcp \
   --header "Authorization: Bearer $AGENTPULSE_TOKEN"
 ```
 
-For Cursor or Claude Desktop, add a server with URL `https://useagentpulse.com/mcp` and the same `Authorization` header. A token only sees the sites it belongs to; if it has one site, tools don't need a `siteId`. A self-hosted server serves the same endpoint at `/mcp`.
+For Cursor or Claude Desktop, add a server with URL `https://fetchedby.com/mcp` and the same `Authorization` header. A token only sees the sites it belongs to; if it has one site, tools don't need a `siteId`. A self-hosted server serves the same endpoint at `/mcp`.
 
 **Self-hosted, local:** start the stdio MCP server against your SQLite database:
 
@@ -61,7 +61,7 @@ Exposed MCP tools:
 Tokens don't expire. If one leaks (a committed `.mcp.json`, a shell history, a screenshot), replace it:
 
 ```bash
-curl -X POST https://useagentpulse.com/api/tokens/rotate -H "Authorization: Bearer $TOKEN"
+curl -X POST https://fetchedby.com/api/tokens/rotate -H "Authorization: Bearer $TOKEN"
 ```
 
 The response has the new token, shown once. The token you called with stops working immediately, so update your MCP configuration straight away. Over MCP, the `rotate_token` tool does the same. Signed in to the dashboard, **New API token** replaces all your tokens at once.
@@ -77,7 +77,7 @@ import { instrumentMcpTool } from './src/mcp.ts';
 
 const result = await instrumentMcpTool(
   {
-    endpoint: 'https://useagentpulse.com/api/ingest',
+    endpoint: 'https://fetchedby.com/api/ingest',
     siteId: 'docs-mcp',
     clientName: 'Claude Desktop',
     toolName: 'search_docs',

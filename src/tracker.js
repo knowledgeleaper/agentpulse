@@ -150,7 +150,8 @@
     fetch(endpoint, { method: 'POST', body: body, headers: { 'content-type': 'text/plain' }, keepalive: true, mode: 'no-cors' });
   }
 
-  window.agentpulse = {
+  // agentpulse is the name from before the rename; pages already calling it keep working
+  window.fetchedby = window.agentpulse = {
     track: function (name, props) {
       send(name, props);
     },

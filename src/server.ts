@@ -7,7 +7,7 @@ import { renderDocsPageHtml } from './docs.ts';
 import { buildOverviewReport, querySemanticMetric, SEMANTIC_METRICS } from './metrics.ts';
 import { agentsJson, robotsTxt, wellKnownX402 } from './agentDiscovery.ts';
 import { IngestRateLimit } from './ingestRateLimit.ts';
-import { demoData, parseRange } from './demoData.ts';
+import { DEMO_RANGES, demoData, parseRange } from './demoData.ts';
 import { renderDemoPage } from './demoPage.ts';
 import { agentBenchmark, BENCHMARK_DAYS } from './agentBenchmark.ts';
 import { renderAgentsPage } from './agentsPage.ts';
@@ -19,6 +19,7 @@ import { trialLimit } from './trialLimit.ts';
 import { trialRoute } from './trialRoutes.ts';
 import { reportMailer } from './reportMailer.ts';
 import { accountRoute } from './accountRoutes.ts';
+import { agentModeSessions } from './modeToggles.ts';
 import { reportRoute } from './reportRoutes.ts';
 import { type CreditAttempt, type CreditNote, creditRenewal, creditSiteSignup } from './creditPurchases.ts';
 import type { HttpReply } from './x402Charge.ts';
@@ -669,9 +670,11 @@ export async function handleAnalyticsRequest(
   if (req.method === 'GET' && pathname === '/demo') {
     const ctx = paidContext(store);
     const traceId = recordOwnRequest(store, req, pathname, 200);
-    const data = demoData(store, selfSiteId(), parseRange(url.searchParams.get('range')));
+    const range = parseRange(url.searchParams.get('range'));
+    const data = demoData(store, selfSiteId(), range);
+    const tried = agentModeSessions(store.db, selfSiteId(), new Date(Date.now() - DEMO_RANGES[range].hours * 3_600_000).toISOString());
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-    res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
+    res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl), tried));
     return;
   }
 

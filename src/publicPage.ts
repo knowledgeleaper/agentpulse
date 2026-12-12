@@ -1,3 +1,5 @@
+import { AGENT_MODE_BANNER, AGENT_MODE_BOOT, AGENT_MODE_SCRIPT, AGENT_MODE_STYLES, AGENT_MODE_TOGGLE } from './agentMode.ts';
+
 export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean; trial?: boolean }
 
 export const escapeHtml = (s: string) =>
@@ -65,7 +67,7 @@ const navLink = (href: string, label: string, current: string, cls = '') =>
 function nav(current: string, links: PublicPageLinks): string {
   const pages: Array<[string, string]> = [['/demo', 'Live data'], ['/agents', 'Agents'], ['/caught', 'Bot test'], ['/docs', 'Docs']];
   if (links.cardCheckout) pages.push(['/buy', 'Pricing']);
-  const account = navLink('/login', 'Sign in', current) + (links.trial ? navLink('/try', 'Try free', current, 'try') : '');
+  const account = AGENT_MODE_TOGGLE + navLink('/login', 'Sign in', current) + (links.trial ? navLink('/try', 'Try free', current, 'try') : '');
   return `<span class="pages">${pages.map(([href, label]) => navLink(href, label, current)).join('')}</span><span class="account">${account}</span>`;
 }
 
@@ -89,17 +91,20 @@ export function publicPage(opts: {
 <meta name="description" content="${escapeHtml(opts.description)}">
 <link rel="icon" href="/favicon.ico">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="For agents">
-<style>${STYLES}</style>
+<style>${STYLES}${AGENT_MODE_STYLES}</style>
+${AGENT_MODE_BOOT}
 ${opts.head ?? ''}
 </head>
 <body>
 <div class="wrap${opts.wide ? ' wide' : ''}">
 <header class="site"><a class="mark" href="/"><img src="/favicon.ico" alt="">FetchedBy</a><nav>${nav(opts.current, opts.links)}</nav></header>
+${AGENT_MODE_BANNER}
 <main>
 ${opts.body}
 </main>
 <footer class="site">${source}<a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a>${contact}</footer>
 </div>
+${AGENT_MODE_SCRIPT}
 </body>
 </html>`;
 }

@@ -53,7 +53,14 @@ function emptyState(): string {
   return `<p>No visits recorded in this range yet. This page shows live traffic to fetchedby.com, so it fills in as people and agents arrive.</p>`;
 }
 
-export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags: string): string {
+// How many of the people's sessions tried agent mode; just for fun, so it's a line, not a chart
+function agentModeLine(tried: number, sessions: number): string {
+  if (!tried) return '<p class="small muted">🤖 Nobody has switched this site to agent mode in this range yet. The toggle at the top shows a page the way an AI agent reads it.</p>';
+  const pct = sessions ? ` (${Math.round((tried / sessions) * 100)}% of people's sessions)` : '';
+  return `<p class="small muted">🤖 ${formatCount(tried)} ${tried === 1 ? 'person' : 'people'} switched this site to agent mode${pct}, to see it the way an AI agent reads it. The toggle is at the top.</p>`;
+}
+
+export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags: string, agentModeTried = 0): string {
   const range = DEMO_RANGES[data.range];
   const share = Math.round(data.agentShare * 100);
   const byHour = range.bucket === 'hour';
@@ -78,6 +85,7 @@ ${rangePicker(data.range)}
   <div><span>People's sessions</span><strong>${formatCount(data.humanSessions.sessions)}</strong></div>
   <div><span>Average session</span><strong>${duration(data.humanSessions.avgDurationSec)}</strong></div>
 </div>
+${agentModeLine(agentModeTried, data.humanSessions.sessions)}
 
 <h2>Visits per ${byHour ? 'hour (UTC)' : 'day'}</h2>
 ${timelineChart(data.timeline, byHour)}

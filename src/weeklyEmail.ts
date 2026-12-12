@@ -78,7 +78,7 @@ export function weeklyEmail(to: string, siteId: string, r: WeeklyReport, links: 
     : `${siteId}: this week in agent traffic`;
   const inner = `${r.site ? siteSection(r.site) : lapsedSection(r.lapsedOn ?? '', siteId, links.publicUrl)}${trendsSection(r.trends, r.note)}
 <p style="${P}margin-top:22px;"><a href="${e(links.publicUrl)}/">Open the dashboard</a></p>`;
-  const footer = `You asked for this weekly report on ${e(siteId)}. <a href="${e(links.unsubscribe)}" style="color:#59636e;">Unsubscribe</a> with one click.`;
+  const footer = `You asked for this weekly report on ${e(r.site?.name ?? siteId)}. <a href="${e(links.unsubscribe)}" style="color:#59636e;">Unsubscribe</a> with one click.`;
   return {
     to,
     subject,

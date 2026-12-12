@@ -76,7 +76,7 @@ const SERIES: Array<{ key: SeriesKey; label: string; end: string; color: string 
 ];
 
 export function timelineChart(points: TimelinePoint[], byHour: boolean): string {
-  const W = 680, H = 230, left = 40, right = 64, top = 10, bottom = 26;
+  const W = 680, H = 230, left = 40, right = 92, top = 10, bottom = 26;
   const plotW = W - left - right, plotH = H - top - bottom;
   const { max, step } = niceMax(Math.max(...points.map((p) => Math.max(p.people, p.agents, p.unconfirmed)), 0));
   const x = (i: number) => left + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);

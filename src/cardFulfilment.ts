@@ -1,12 +1,14 @@
 import { type CheckoutRecord, cardCheckoutsFor } from './cardCheckouts.ts';
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
+import { applyTopUp, topUpPaidInFull } from './creditTopUp.ts';
 import { extendedUntil } from './plans.ts';
 import { reportMailer } from './reportMailer.ts';
 import { requestWeeklyReport } from './reportSignup.ts';
 import { type CheckoutSession, refundPayment, type StripeConfig } from './stripeClient.ts';
 
 function paidInFull(ctx: PaidContext, s: CheckoutSession): boolean {
+  if (s.metadata?.kind === 'credit') return topUpPaidInFull(s);
   const planId = parseCardPlan(s.metadata?.plan);
   return Boolean(planId) && s.payment_status === 'paid' && s.currency === 'usd' && s.amount_total === cents(ctx.plans[planId!]);
 }
@@ -50,6 +52,7 @@ export async function fulfilCardPayment(ctx: PaidContext, stripe: StripeConfig, 
   const already = cardCheckoutsFor(ctx.store.db).get(s.id);
   if (already) return already;
   if (!paidInFull(ctx, s)) return undefined;
+  if (s.metadata.kind === 'credit') return applyTopUp(ctx, s);
   const record = applyPayment(ctx, s);
   const mailer = reportMailer();
   // The address Stripe collected still confirms by email, like every other report sign-up

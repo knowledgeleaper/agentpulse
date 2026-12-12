@@ -384,6 +384,21 @@ export class AnalyticsStore {
     }
   }
 
+  // An account with no sign-in yet: its API token is its key, and an email and password can be added later
+  createAccountUser(label: string): UserRecord {
+    const email = `${label}-${randomBytes(6).toString('hex')}@agentpulse.local`;
+    return this.createUser(email, randomBytes(24).toString('hex'), 'member');
+  }
+
+  // No transaction of its own: the caller pays for the site in the same transaction
+  addOwnedSite(input: UpsertSiteInput, userId: number, subscription: { plan: string; paidUntil: string }): SiteRecord {
+    if (this.getSite(input.siteId.trim().toLowerCase())) throw new Error(`Site '${input.siteId.trim()}' already exists`);
+    const site = this.upsertSite(input);
+    this.setSiteMembership(userId, site.siteId, 'owner');
+    this.setPaidUntil(site.siteId, subscription.plan, subscription.paidUntil);
+    return site;
+  }
+
   issueApiToken(userId: number): string {
     const { token, tokenHash } = generateApiToken();
     this.db.prepare('INSERT INTO api_tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)').run(tokenHash, userId, new Date().toISOString());
@@ -429,8 +444,8 @@ export class AnalyticsStore {
   }
 
   recordPayment(p: {
-    paymentHash: string; payer: string; usd: number; network: string; kind: 'signup' | 'renewal'; plan: string;
-    transactionId: string; settlement: 'settled' | 'pending'; userId: number | null; siteId: string;
+    paymentHash: string; payer: string; usd: number; network: string; kind: 'signup' | 'renewal' | 'credit'; plan: string;
+    transactionId: string; settlement: 'settled' | 'pending'; userId: number | null; siteId: string | null;
   }): void {
     this.db
       .prepare(

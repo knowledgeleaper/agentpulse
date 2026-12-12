@@ -54,7 +54,7 @@ ${reports && !renewing ? `<label class="check"><input type="checkbox" name="repo
 ` : ''}<p class="no-renew"><strong>Plans do not renew automatically.</strong> You're charged once; nothing is taken again unless you choose to renew.</p>
 <button type="submit">Continue to payment</button>
 </form>
-<p class="small muted">Payment is handled by Stripe; card details never reach AgentPulse. Paying in USDC instead? Agents and wallets can use <a href="/llms.txt">x402</a>.</p>`;
+<p class="small muted">Payment is handled by Stripe; card details never reach AgentPulse. Paying in USDC instead? Agents and wallets can use <a href="/llms.txt">x402</a>. Want your agent to buy sites itself? Give it <a href="/credit">prepaid credit</a>.</p>`;
   return publicPage({
     title: `${renewing ? 'Renew' : 'Buy'} by card · AgentPulse`,
     description: 'Buy or renew a hosted AgentPulse site by card.',

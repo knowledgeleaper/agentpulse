@@ -7,9 +7,9 @@ import type { UpsertSiteInput } from './types.ts';
 import { challenge, charge, type HttpReply, reply } from './x402Charge.ts';
 import { selling } from './x402.ts';
 
-interface SignupInput { site: UpsertSiteInput; plan: PlanId }
+export interface SignupInput { site: UpsertSiteInput; plan: PlanId }
 
-function parseSignup(raw: string): SignupInput {
+export function parseSignup(raw: string): SignupInput {
   const parsed = JSON.parse(raw || '{}') as Partial<UpsertSiteInput> & { plan?: unknown };
   const siteId = normaliseSiteId(parsed.siteId);
   if (!SITE_ID_PATTERN.test(siteId)) {

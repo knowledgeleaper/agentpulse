@@ -19,6 +19,9 @@ import { trialLimit } from './trialLimit.ts';
 import { trialRoute } from './trialRoutes.ts';
 import { reportMailer } from './reportMailer.ts';
 import { reportRoute } from './reportRoutes.ts';
+import { type CreditAttempt, type CreditNote, creditRenewal, creditSiteSignup } from './creditPurchases.ts';
+import type { HttpReply } from './x402Charge.ts';
+import { creditRoute } from './creditRoutes.ts';
 import { eventQuotaFor } from './eventQuota.ts';
 import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
@@ -43,6 +46,12 @@ const CORS_EXPOSE_HEADERS = 'payment-required, payment-response, extension-respo
 
 const ingestRateLimit = IngestRateLimit.fromEnv();
 const RENEW_PATH = /^\/api\/sites\/([^/]+)\/renew$/;
+
+// When credit couldn't cover a purchase, the x402 offer says why and how to top up
+function withCreditNote(result: HttpReply, note: CreditNote | null): HttpReply {
+  if (!note || result.status !== 402 || typeof result.body !== 'object' || result.body === null) return result;
+  return { ...result, body: { ...(result.body as Record<string, unknown>), credit: note } };
+}
 
 function paidContext(store: AnalyticsStore): PaidContext {
   return {
@@ -289,6 +298,7 @@ function renderDashboardHtml(user: UserRecord): string {
       <button onclick="seedDemo()">Simulate Multi-Actor Traffic</button>
       <button onclick="load()">Refresh</button>
       <button onclick="location.href='/docs'">Docs</button>
+      <a class="sub" id="credit" href="/credit" hidden></a>
       <span class="sub">${safeEmail} (${user.role})</span>
       <button onclick="newToken()">New API token</button>
       <button onclick="logout()">Logout</button>
@@ -377,7 +387,16 @@ function renderDashboardHtml(user: UserRecord): string {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
       location.href = '/login';
     }
+    async function loadCredit() {
+      const res = await fetch('/api/credit', { credentials: 'same-origin' }).catch(() => null);
+      if (!res || !res.ok) return;
+      const c = await res.json();
+      const el = document.getElementById('credit');
+      el.textContent = 'Credit $' + Number(c.balanceUsd).toFixed(2) + ' · top up';
+      el.hidden = false;
+    }
     async function load() {
+      loadCredit();
       await loadSites();
       const q = 'siteId=' + encodeURIComponent(currentSiteId);
       const [ov, rec] = await Promise.all([
@@ -650,6 +669,19 @@ export async function handleAnalyticsRequest(
     if (handled) return;
   }
 
+  if (stripe && (pathname === '/credit' || pathname.startsWith('/credit/') || pathname === '/api/credit' || pathname.startsWith('/api/credit/'))) {
+    const ctx = paidContext(store);
+    const handled = await creditRoute({
+      ctx,
+      stripe,
+      links: publicLinks(ctx),
+      user: auth?.user ?? null,
+      headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
+      readBody: () => readBody(req),
+    }, req, res, pathname, url);
+    if (handled) return;
+  }
+
   if (pathname === '/try' || pathname === '/api/trial') {
     const ctx = paidContext(store);
     // Only a server that sells hosted sites hands out trials; a self-hosted install never does
@@ -747,7 +779,7 @@ export async function handleAnalyticsRequest(
   }
 
   if (req.method === 'POST' && pathname === '/api/sites') {
-    if (auth && auth.user.role !== 'owner' && !selling(x402ConfigFromEnv())) {
+    if (auth && auth.user.role !== 'owner' && !selling(x402ConfigFromEnv()) && !stripeConfigFromEnv()) {
       sendJson(res, 403, { error: 'Owner role required to create or update sites' });
       return;
     }
@@ -760,7 +792,10 @@ export async function handleAnalyticsRequest(
         sendJson(res, 413, { error: err instanceof Error ? err.message : 'Invalid body' });
         return;
       }
-      const result = await paidSiteSignup(paidContext(store), rawBody, paymentHeader(req));
+      const ctx = paidContext(store);
+      // A signed-in account with credit pays from its balance; a request carrying an x402 payment always pays that way
+      const credit: CreditAttempt = auth && !paymentHeader(req) ? creditSiteSignup(ctx, auth.user, rawBody) : { fallback: null };
+      const result = 'reply' in credit ? credit.reply : withCreditNote(await paidSiteSignup(ctx, rawBody, paymentHeader(req)), credit.fallback);
       sendJson(res, result.status, result.body, result.headers);
       return;
     }
@@ -778,7 +813,11 @@ export async function handleAnalyticsRequest(
 
   const renewMatch = req.method === 'POST' || req.method === 'GET' ? RENEW_PATH.exec(pathname) : null;
   if (renewMatch) {
-    const result = await renewSite(paidContext(store), decodeURIComponent(renewMatch[1]), url.searchParams.get('plan') ?? undefined, paymentHeader(req));
+    const ctx = paidContext(store);
+    const siteId = decodeURIComponent(renewMatch[1]).toLowerCase();
+    const plan = url.searchParams.get('plan') ?? undefined;
+    const credit: CreditAttempt = auth && req.method === 'POST' && !paymentHeader(req) ? creditRenewal(ctx, auth.user, siteId, plan) : { fallback: null };
+    const result = 'reply' in credit ? credit.reply : withCreditNote(await renewSite(ctx, siteId, plan, paymentHeader(req)), credit.fallback);
     sendJson(res, result.status, result.body, result.headers);
     return;
   }

@@ -66,6 +66,34 @@ curl -i -X POST https://useagentpulse.com/api/sites \
 
 `"plan"` is `weekly`, `monthly` (the default) or `annual`. Payment is USDC on Base. To renew, `POST /api/sites/{siteId}/renew?plan=…` and pay the 402 it returns.
 
+## Prepaid credit for agents
+
+If your agent has no crypto wallet, buy credit by card at [/credit](/credit): $10, $25 or $50. You get an API token once; give it to the agent. With that token, buying or renewing a site takes the price from the balance instead of asking for an x402 payment, and every site the agent buys sits under the same token.
+
+```mermaid title="How an agent spends prepaid credit"
+flowchart LR
+  OWNER(["Owner"]) -->|"pays by card at /credit"| BAL["Credit balance"]
+  AGENT(["Agent with the token"]) -->|"POST /api/sites<br/>or /renew"| CHECK{"Enough credit,<br/>under the daily cap?"}
+  CHECK -->|"yes"| DONE["Site created or renewed,<br/>price taken off the balance"]
+  CHECK -->|"no"| OFFER["402 with the x402 offer<br/>and a top-up link"]
+  OFFER -->|"POST /api/credit/topup"| OWNER
+```
+
+```bash title="Spend and check credit"
+curl -X POST https://useagentpulse.com/api/sites \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"siteId":"my-site","plan":"monthly"}'
+# 201 {"site":{…},"plan":{…},"credit":{"spentUsd":5,"balanceUsd":5}}
+
+curl https://useagentpulse.com/api/credit -H "Authorization: Bearer $TOKEN"
+```
+
+- **Nothing renews or tops up automatically.** A lapsed site never takes credit by itself; the agent asks to renew.
+- **Daily cap:** an agent can spend at most $20 a day by default, so a leaked token can't drain the balance. Change it with `PUT /api/credit/limit {"dailyCapUsd": 50}`, or `null` for no cap.
+- **Topping up:** `POST /api/credit/topup {"usd":10}` returns a card payment link the agent can send you; the credit goes to the same account.
+- **Credit never expires.** Unused credit can be refunded within 30 days of buying it. Credit only pays for AgentPulse and can't be withdrawn or transferred.
+- The dashboard shows the balance, and agents can read it over MCP with `get_credit`.
+
 ## Weekly email report
 
 Give your email when you start a trial or buy a site and tick the weekly report, and every Monday morning (UTC) you get an email with:

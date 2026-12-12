@@ -23,7 +23,11 @@ export function llmsTxt(ctx: DiscoveryContext): string {
 1. \`POST ${u}/api/sites\` with JSON \`{"siteId":"my-site","name":"My Site","domain":"example.com","plan":"monthly"}\`. It answers **402 Payment Required**: the x402 requirements are in the \`PAYMENT-REQUIRED\` header (base64 JSON) and the body. A taken \`siteId\` answers 409 before any payment.
 2. Sign the payment with an x402 client (e.g. \`@x402/fetch\`) and repeat the same request with the \`PAYMENT-SIGNATURE\` header.
 3. The **201** response has \`token\` (a Bearer token that can read this site only), \`plan.paidUntil\`, \`plan.renew\`, and \`tracker\`, the script tag to install.
+${ctx.cardCheckout ? `
+## No wallet? Prepaid credit
 
+Your owner can buy credit by card at [${u}/credit](${u}/credit) ($10, $25 or $50) and give you its token. With \`Authorization: Bearer <token>\`, \`POST ${u}/api/sites\` and \`POST ${u}/api/sites/{siteId}/renew?plan=…\` take the price from the balance instead of answering 402; every site you buy is under the same token. \`GET ${u}/api/credit\` (or the MCP tool \`get_credit\`) shows the balance. When it runs low, \`POST ${u}/api/credit/topup {"usd":10}\` returns a card payment link to send your owner. Spending is capped at $20 a day unless your owner changes it with \`PUT ${u}/api/credit/limit {"dailyCapUsd":50}\`. Nothing renews or tops up automatically.
+` : ''}
 ## Send events
 
 - Browsers: put the returned tag in \`<head>\`: \`<script src="${u}/tracker.js" data-site="my-site" data-endpoint="${u}/api/ingest" defer></script>\`

@@ -81,6 +81,11 @@ const MCP_TOOLS = [
     },
   },
   {
+    name: 'get_credit',
+    description: 'The prepaid AgentPulse credit on this account: balance, daily spending cap, recent spending, and how to spend it or ask your owner to top it up.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'rotate_token',
     description: 'Replace the bearer token this connection uses. Returns a new token; the current one stops working immediately, so update your MCP configuration with the new token before the next call.',
     inputSchema: { type: 'object', properties: {} },
@@ -127,11 +132,14 @@ export function handleMcpRequest(
 
     try {
       let data: unknown;
-      if (toolName !== 'list_sites' && toolName !== 'list_metrics' && toolName !== 'rotate_token') scope.assertReadable(siteId);
+      if (toolName !== 'list_sites' && toolName !== 'list_metrics' && toolName !== 'rotate_token' && toolName !== 'get_credit') scope.assertReadable(siteId);
       if (toolName === 'rotate_token') {
         if (!scope.rotateToken) throw new Error('This connection has no rotatable token (a server environment token, or a local stdio connection).');
         const { token } = scope.rotateToken();
         data = { token, note: 'Your previous token no longer works. Replace it in your MCP configuration now.' };
+      } else if (toolName === 'get_credit') {
+        if (!scope.credit) throw new Error('This connection has no account with credit (a local stdio connection).');
+        data = scope.credit();
       } else if (toolName === 'list_sites') {
         data = scope.sites();
       } else if (toolName === 'list_metrics') {

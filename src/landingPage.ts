@@ -84,7 +84,7 @@ ${repoUrl ? `  <tr><td>Self-hosted</td><td>Free. <a href="${repoUrl}">MIT licens
 <p><strong>No plan renews automatically.</strong> You pay once for the time you choose, and nothing is charged again unless you renew.</p>
 <p>You can also give your email and get a weekly report: how many people and AI agents visited your site, which agents they were and what they read, plus what's new in AI agent traffic across the web.</p>
 <p class="small muted">Every hosted plan includes up to 100,000 events a month per site.${opts.links.contactEmail ? ` Need more? <a href="mailto:${escapeHtml(opts.links.contactEmail)}">Email us</a>.` : ''}</p>
-${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a>, or let an agent pay in USDC over x402, below.</p>
+${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a>, let an agent pay in USDC over x402, below, or buy <a href="/credit">prepaid credit</a> your agent can spend through the API with no wallet.</p>
 ` : ''}<p>If a plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
 
 <h2>Agents can sign up by themselves</h2>

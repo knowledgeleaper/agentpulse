@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { notifyAdmin } from './adminNotifier.ts';
 import { startTrial, TRIAL_DAYS, type TrialRequest } from './freeTrial.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
@@ -50,6 +51,8 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
     send(res, outcome.status, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { ...request, password: '' }, error: outcome.error }));
     return;
   }
+  void notifyAdmin(io.ctx.publicUrl, { kind: 'trial', via: 'free', siteId: outcome.siteId, plan: 'trial', paidUntil: outcome.paidUntil,
+    email: request.email || null, reports: request.reports, detail: 'Started from the /try form' });
   const signedIn = Boolean(request.email && request.password);
   const reportNote = io.mailer && request.reports
     ? (await requestWeeklyReport({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.siteId, request.email)).message
@@ -74,6 +77,8 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
     send(res, outcome.status, 'application/json', JSON.stringify({ error: outcome.error }));
     return;
   }
+  void notifyAdmin(io.ctx.publicUrl, { kind: 'trial', via: 'free', siteId: outcome.siteId, plan: 'trial', paidUntil: outcome.paidUntil,
+    detail: 'Started by an agent through POST /api/trial' });
   const u = io.ctx.publicUrl;
   send(res, 201, 'application/json', JSON.stringify({
     site: { siteId: outcome.siteId },

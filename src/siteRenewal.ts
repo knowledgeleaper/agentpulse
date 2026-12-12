@@ -1,3 +1,4 @@
+import { notifyAdmin } from './adminNotifier.ts';
 import { siteRenewalBazaar } from './bazaar.ts';
 import { type PaidContext, planLabel, planOffer } from './planOffer.ts';
 import { extendedUntil, isLapsed, parsePlan, PLAN_CHOICES } from './plans.ts';
@@ -24,7 +25,7 @@ async function chargeRenewal(
   // Only the renew route is listed in the Bazaar; renewals paid on a read endpoint aren't a separate listing
   const listing = resourcePath === renewPath(siteId) ? { bazaar: siteRenewalBazaar(siteId, plan.id) } : {};
   const offer = planOffer(ctx, plan, resourcePath, RENEW_DESCRIPTION, listing);
-  return charge(ctx.store, ctx.config, offer, paymentHeader, missingPaymentMessage(planLabel(plan)), {
+  const outcome = await charge(ctx.store, ctx.config, offer, paymentHeader, missingPaymentMessage(planLabel(plan)), {
     fulfil: () => {
       const before = ctx.store.getSubscription(siteId)!;
       const paidUntil = extendedUntil(before.paidUntil, plan.days);
@@ -39,6 +40,11 @@ async function chargeRenewal(
         userId: null, siteId,
       }),
   });
+  if (outcome.paid) {
+    void notifyAdmin(ctx.publicUrl, { kind: 'renewal', via: 'usdc', siteId, plan: plan.id, usd: plan.usd, paidUntil: outcome.granted.paidUntil,
+      detail: `Paid by ${outcome.receipt.payer}` });
+  }
+  return outcome;
 }
 
 // Anyone may pay a site's renewal: it only extends access for the site's existing members

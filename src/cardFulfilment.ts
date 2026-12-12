@@ -1,4 +1,5 @@
 import { type CheckoutRecord, cardCheckoutsFor } from './cardCheckouts.ts';
+import { notifyAdmin } from './adminNotifier.ts';
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
 import { applyTopUp, topUpPaidInFull } from './creditTopUp.ts';
@@ -52,8 +53,18 @@ export async function fulfilCardPayment(ctx: PaidContext, stripe: StripeConfig, 
   const already = cardCheckoutsFor(ctx.store.db).get(s.id);
   if (already) return already;
   if (!paidInFull(ctx, s)) return undefined;
-  if (s.metadata.kind === 'credit') return applyTopUp(ctx, s);
+  if (s.metadata.kind === 'credit') {
+    const topUp = applyTopUp(ctx, s);
+    void notifyAdmin(ctx.publicUrl, { kind: 'credit', via: 'card', usd: s.amount_total / 100, email: topUp.email,
+      detail: topUp.outcome === 'opened' ? 'Opened a new credit account' : 'Added to an existing account' });
+    return topUp;
+  }
   const record = applyPayment(ctx, s);
+  if (record.outcome !== 'refunded') {
+    const plan = ctx.plans[parseCardPlan(s.metadata.plan)!];
+    void notifyAdmin(ctx.publicUrl, { kind: record.outcome === 'renewed' ? 'renewal' : 'site', via: 'card', siteId: record.siteId, plan: plan.id,
+      usd: plan.usd, paidUntil: ctx.store.getSubscription(record.siteId)?.paidUntil, email: record.email, reports: s.metadata.reports === '1' });
+  }
   const mailer = reportMailer();
   // The address Stripe collected still confirms by email, like every other report sign-up
   if (record.outcome === 'provisioned' && s.metadata.reports === '1' && record.email && mailer) {

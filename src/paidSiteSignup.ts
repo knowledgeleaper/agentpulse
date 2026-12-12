@@ -1,3 +1,4 @@
+import { notifyAdmin } from './adminNotifier.ts';
 import { SITE_SIGNUP_DESCRIPTION, SITE_SIGNUP_ROUTE, siteSignupBazaar } from './bazaar.ts';
 import { type PaidContext, planLabel, planOffer } from './planOffer.ts';
 import { extendedUntil, parsePlan, PLAN_CHOICES, type PlanId } from './plans.ts';
@@ -85,6 +86,8 @@ export async function paidSiteSignup(ctx: PaidContext, rawBody: string, paymentH
   if (!outcome.paid) return outcome.reply;
 
   const { site, token } = outcome.granted;
+  void notifyAdmin(ctx.publicUrl, { kind: 'site', via: 'usdc', siteId: site.siteId, plan: plan.id, usd: plan.usd, paidUntil,
+    detail: `Paid by ${outcome.receipt.payer}` });
   return reply(201, {
     site,
     token,

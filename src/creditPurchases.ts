@@ -1,3 +1,4 @@
+import { notifyAdmin } from './adminNotifier.ts';
 import { cents } from './cardPlans.ts';
 import { creditLedgerFor } from './creditLedger.ts';
 import { type CreditRefusal, spendCredit } from './creditSpend.ts';
@@ -41,6 +42,7 @@ export function creditSiteSignup(ctx: PaidContext, user: UserRecord, rawBody: st
   const spent = spendCredit(ctx.store.db, { userId: user.id, cents: cents(plan), kind: 'site', ref: siteId },
     () => ctx.store.addOwnedSite(input.site, user.id, { plan: plan.id, paidUntil }));
   if (!spent.ok) return { fallback: note(ctx, user.id, spent.reason, spent.balanceCents) };
+  void notifyAdmin(ctx.publicUrl, { kind: 'site', via: 'credit', siteId, plan: plan.id, usd: plan.usd, paidUntil });
   const u = ctx.publicUrl;
   return {
     reply: reply(201, {
@@ -66,5 +68,6 @@ export function creditRenewal(ctx: PaidContext, user: UserRecord, siteId: string
     return paidUntil;
   });
   if (!spent.ok) return { fallback: note(ctx, user.id, spent.reason, spent.balanceCents) };
+  void notifyAdmin(ctx.publicUrl, { kind: 'renewal', via: 'credit', siteId, plan: plan.id, usd: plan.usd, paidUntil: spent.granted });
   return { reply: reply(200, { siteId, plan: plan.id, paidUntil: spent.granted, credit: { spentUsd: plan.usd, balanceUsd: usd(spent.balanceCents) } }) };
 }

@@ -6,10 +6,16 @@ import { buildOverviewReport, querySemanticMetric } from './metrics.ts';
 import { eventQuotaFor } from './eventQuota.ts';
 import { loadHostedSigns } from './hostedSigns.ts';
 import { keepIpDatabaseFresh } from './ipDatabaseRefresh.ts';
+import { agenticTrends } from './agenticTrends.ts';
+import { reportMailer } from './reportMailer.ts';
+import { scheduleWeeklyReports, unsubscribeUrl } from './reportSender.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
+import { weeklyEmail } from './weeklyEmail.ts';
+import { operatorNote, weeklyReport } from './weeklyReport.ts';
 import { createAnalyticsServer } from './server.ts';
 
 const dbPath = process.env.AGENTPULSE_DB || './data/agentpulse.sqlite';
+const publicUrl = (process.env.AGENTPULSE_PUBLIC_URL || 'https://useagentpulse.com').replace(/\/+$/, '');
 const command = process.argv[2] ?? 'serve';
 const port = Number(process.env.PORT ?? '4310');
 
@@ -34,6 +40,9 @@ if (command === 'serve') {
   if (process.env.AGENTPULSE_IPDB === 'dbip') keepIpDatabaseFresh(process.env.AGENTPULSE_IPDB_DIR || join(dirname(dbPath), 'ipdb'));
   const hosted = await loadHostedSigns();
   console.log(`Automation checks: open${hosted ? ` + ${hosted} hosted` : ' only'}`);
+  const mailer = reportMailer();
+  if (mailer) scheduleWeeklyReports({ store, mailer, publicUrl });
+  console.log(`Weekly email reports: ${mailer ? 'on' : 'off (no SES settings)'}`);
   const server = createAnalyticsServer(store);
   server.listen(port, () => {
     console.log(`AgentPulse listening on http://localhost:${port} (db: ${dbPath})`);
@@ -148,8 +157,21 @@ if (command === 'serve') {
     console.log(`${siteId}: ${quota.usedThisMonth(siteId).toLocaleString('en-US')} of ${events.toLocaleString('en-US')} events used this month`);
   }
   store.close();
+} else if (command === 'report-preview') {
+  // Sends one site's weekly report to any address now, without subscribing it, to check how it looks
+  const to = getArgFlag('--to') ?? '';
+  const mailer = reportMailer();
+  if (!store.getSite(siteId) || !to.includes('@') || !mailer) {
+    console.error('Usage: report-preview --site <siteId> --to <email> (needs the SES settings)');
+    process.exitCode = 1;
+  } else {
+    const report = weeklyReport(store, siteId, agenticTrends(store.db), operatorNote());
+    await mailer.send(weeklyEmail(to, siteId, report, { publicUrl, unsubscribe: unsubscribeUrl(publicUrl, 'preview') }));
+    console.log(`Sent the ${siteId} report to ${to}`);
+  }
+  store.close();
 } else {
-  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit`);
+  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit | report-preview`);
   store.close();
   process.exitCode = 1;
 }

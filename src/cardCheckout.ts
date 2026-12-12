@@ -4,7 +4,7 @@ import { normaliseSiteId, SITE_ID_PATTERN, SITE_ID_RULE } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import { createCheckoutSession, type StripeConfig } from './stripeClient.ts';
 
-export interface CheckoutForm { kind: 'signup' | 'renewal'; siteId: string; name: string; domain: string; plan: string }
+export interface CheckoutForm { kind: 'signup' | 'renewal'; siteId: string; name: string; domain: string; plan: string; reports: boolean }
 export type CheckoutStart = { redirect: string } | { status: number; error: string };
 
 export function readCheckoutForm(form: URLSearchParams): CheckoutForm {
@@ -14,12 +14,13 @@ export function readCheckoutForm(form: URLSearchParams): CheckoutForm {
     name: (form.get('name') ?? '').trim().slice(0, 120),
     domain: (form.get('domain') ?? '').trim().slice(0, 253),
     plan: form.get('plan') ?? 'monthly',
+    reports: form.get('reports') === '1',
   };
 }
 
 // Refuses before Stripe is involved, so nobody is sent to pay for a name that's taken or a site that doesn't exist
 function refusal(ctx: PaidContext, f: CheckoutForm): string | undefined {
-  if (!parseCardPlan(f.plan)) return 'Choose the monthly or annual plan.';
+  if (!parseCardPlan(f.plan)) return 'Choose a plan.';
   if (!SITE_ID_PATTERN.test(f.siteId)) return SITE_ID_RULE;
   if (f.kind === 'signup' && ctx.store.getSite(f.siteId)) {
     return `The site ID "${f.siteId}" is taken. How about "${suggestSiteId((id) => Boolean(ctx.store.getSite(id)))}"?`;
@@ -43,7 +44,7 @@ export async function startCardCheckout(ctx: PaidContext, stripe: StripeConfig, 
       }],
       success_url: `${ctx.publicUrl}/buy/done?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${ctx.publicUrl}${back}`,
-      metadata: { kind: f.kind, siteId: f.siteId, name: f.name, domain: f.domain, plan: plan.id },
+      metadata: { kind: f.kind, siteId: f.siteId, name: f.name, domain: f.domain, plan: plan.id, reports: f.reports ? '1' : '0' },
     });
     return session.url ? { redirect: session.url } : { status: 502, error: 'The card processor did not return a checkout page. Try again.' };
   } catch (err) {

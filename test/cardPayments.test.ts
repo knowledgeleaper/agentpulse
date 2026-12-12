@@ -66,7 +66,7 @@ test('buying by card: checkout at the plan price, site on payment, token shown o
     assert.match(home.text, /<a href="\/buy">Pricing<\/a>/);
     const refused = await call(store, 'POST', '/buy', 'kind=signup&siteId=my%20site&plan=monthly', FORM);
     assert.equal(refused.status, 400);
-    assert.equal((await call(store, 'POST', '/buy', 'kind=signup&siteId=shop&plan=weekly', FORM)).status, 400);
+    assert.equal((await call(store, 'POST', '/buy', 'kind=signup&siteId=shop&plan=daily', FORM)).status, 400);
 
     const started = await call(store, 'POST', '/buy', 'kind=signup&siteId=shop&name=Shop&plan=annual', FORM);
     assert.equal(started.status, 303);

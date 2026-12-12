@@ -13,7 +13,7 @@ async function buySite(store: AnalyticsStore, siteId: string, plan?: string) {
   return r.json as { token: string; plan: { id: string; paidUntil: string } };
 }
 
-test('weekly quotes $1.33, annual $50 for 365 days; monthly is the default at $5 for 30 days', async () => {
+test('weekly quotes $2, annual $50 for 365 days; monthly is the default at $5 for 30 days', async () => {
   const restoreEnv = withEnv(facilitatorEnv);
   const fac = stubFacilitator('ok');
   const store = new AnalyticsStore(':memory:', 'salt');
@@ -21,7 +21,7 @@ test('weekly quotes $1.33, annual $50 for 365 days; monthly is the default at $5
     const quote = await call(store, 'POST', '/api/sites', { siteId: 'yearly', plan: 'annual' });
     assert.equal(quote.json.accepts[0].amount, '50000000');
     assert.equal((await call(store, 'POST', '/api/sites', { siteId: 'bad', plan: 'daily' })).status, 400);
-    assert.equal((await call(store, 'POST', '/api/sites', { siteId: 'trial', plan: 'weekly' })).json.accepts[0].amount, '1330000');
+    assert.equal((await call(store, 'POST', '/api/sites', { siteId: 'trial', plan: 'weekly' })).json.accepts[0].amount, '2000000');
 
     const annual = await buySite(store, 'yearly', 'annual');
     assert.ok(Math.abs(Date.parse(annual.plan.paidUntil) - (Date.now() + 365 * DAY)) < 60_000);

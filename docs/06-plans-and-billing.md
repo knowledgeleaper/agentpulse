@@ -7,12 +7,12 @@ description: The free trial, paying by card or with x402, the monthly event allo
 
 # Plans, Trial & Billing
 
-A hosted site on useagentpulse.com is paid for per site, in advance. Nothing renews or charges automatically. Self-hosting is free and has none of the limits below.
+A hosted site on useagentpulse.com is paid for per site, in advance. **Nothing renews or charges automatically.** Self-hosting is free and has none of the limits below.
 
 | Plan | Price | How to pay |
 |---|---|---|
 | Free trial | 14 days, free | No payment |
-| Weekly | $1.33 per 7 days | USDC over x402 only |
+| Weekly | $2 per 7 days | Card, or USDC over x402 |
 | Monthly | $5 per 30 days | Card, or USDC over x402 |
 | Yearly | $50 per 365 days | Card, or USDC over x402 |
 
@@ -47,7 +47,7 @@ One trial can be started per network per day, and there's a daily total across e
 
 ## Paying by card
 
-[/buy](/buy) takes a card through Stripe for the monthly or yearly plan; card details never reach AgentPulse. After paying you see the API token once, then can set an email and password for the dashboard.
+[/buy](/buy) takes a card through Stripe for a week, 30 days or a year; card details never reach AgentPulse. After paying you see the API token once, then can set an email and password for the dashboard.
 
 To renew a site by card, use `/buy/renew?site=<siteId>`. The time is added to whatever is left, so renewing early loses nothing. Buying a plan during a trial adds the paid time after the trial ends.
 
@@ -65,6 +65,26 @@ curl -i -X POST https://useagentpulse.com/api/sites \
 ```
 
 `"plan"` is `weekly`, `monthly` (the default) or `annual`. Payment is USDC on Base. To renew, `POST /api/sites/{siteId}/renew?plan=…` and pay the 402 it returns.
+
+## Weekly email report
+
+Give your email when you start a trial or buy a site and tick the weekly report, and every Monday morning (UTC) you get an email with:
+
+- how many people, AI agents and bots, and unconfirmed browsers visited, against the week before;
+- which agents came, and the pages visited most;
+- pages AI fetchers couldn't read;
+- what's new in AI agent traffic across every site AgentPulse measures: the share of visits from agents, the busiest agents and agents seen for the first time.
+
+Each address confirms by email before anything is sent, and every report has a one-click unsubscribe link. Up to 5 addresses per site. With an API token you can add one at any time:
+
+```bash title="Ask for the weekly report"
+curl -X POST https://useagentpulse.com/api/sites/my-site/reports \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com"}'
+# 202 {"message":"Check you@example.com for a link to confirm the weekly report."}
+```
+
+If the plan has lapsed, the report carries the cross-site trends and a renewal link instead of your numbers.
 
 ## When a plan ends
 

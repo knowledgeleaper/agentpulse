@@ -19,7 +19,7 @@ AgentPulse separates **public collection endpoints** from **authenticated analyt
 | `GET /login`, `/api/auth/*` | Public | First-time owner setup, login, logout |
 | `GET /`, `/api/overview`, `/api/metric/*`, `/api/events` | Session cookie or `Bearer` token | Dashboard & queries (checked against `site_memberships`) |
 | `GET/POST/DELETE /api/sites`, `/api/users` | `owner` role | Site & user management |
-| `POST /api/sites` (no credentials) | x402 payment (`PAYMENT-SIGNATURE`) | Agent self-sign-up: new site + site-scoped token ($1.33/7 days, $5/30 days, $50/365 days) |
+| `POST /api/sites` (no credentials) | x402 payment (`PAYMENT-SIGNATURE`) | Agent self-sign-up: new site + site-scoped token ($2/7 days, $5/30 days, $50/365 days) |
 | `POST /api/sites/{siteId}/renew` | x402 payment | Extend a paid site's plan |
 | `GET /llms.txt`, `/openapi.json`, `/.well-known/x402`, `/agents.json`, `/robots.txt` | Public | Agent discovery |
 
@@ -66,8 +66,11 @@ Set these in `.env`; `compose.yml` passes each one to the container. Only `AGENT
 | `AGENTPULSE_INGEST_RATE_PER_SEC`, `AGENTPULSE_INGEST_BURST` | `200`, `2000` | Fair-use rate limit per site |
 | `AGENTPULSE_MONTHLY_EVENTS` | `100000` | Events a hosted site may send per month. Your own sites are never capped |
 | `AGENTPULSE_TRIALS_PER_DAY` | `50` | Free trials that can start per day across everyone |
+| `AGENTPULSE_SES_REGION`, `AGENTPULSE_SES_ACCESS_KEY_ID`, `AGENTPULSE_SES_SECRET_ACCESS_KEY` | empty | Amazon SES credentials for the weekly email report. The report is offered only when these and `AGENTPULSE_MAIL_FROM` are set |
+| `AGENTPULSE_MAIL_FROM` | empty | The sender, e.g. `AgentPulse <reports@example.com>`; its domain must be verified in SES |
+| `AGENTPULSE_REPORT_NOTE_FILE` | empty | A text file whose contents go into every weekly report under the cross-site trends; edit it without a restart |
 | `X402_PAY_TO`, `X402_NETWORK`, `X402_FACILITATOR_URL`, `CDP_API_KEY_ID`, `CDP_API_KEY_SECRET` | empty | Selling hosted sites to agents with x402. Leave empty to sell nothing |
-| `X402_WEEKLY_USD`, `X402_MONTHLY_USD`, `X402_ANNUAL_USD` | `1.33`, `5`, `50` | Plan prices, for card and x402 alike |
+| `X402_WEEKLY_USD`, `X402_MONTHLY_USD`, `X402_ANNUAL_USD` | `2`, `5`, `50` | Plan prices, for card and x402 alike |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | empty | Selling by card at `/buy`. The webhook goes to `/api/stripe/webhook`, on your own account (not connected accounts), for `checkout.session.completed` and `checkout.session.async_payment_succeeded` |
 
 A server offers free trials only when it sells hosted sites (x402 or card is configured), so a private install never hands out sites to strangers.

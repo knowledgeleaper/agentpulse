@@ -2,6 +2,8 @@ import { type CheckoutRecord, cardCheckoutsFor } from './cardCheckouts.ts';
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
 import { extendedUntil } from './plans.ts';
+import { reportMailer } from './reportMailer.ts';
+import { requestWeeklyReport } from './reportSignup.ts';
 import { type CheckoutSession, refundPayment, type StripeConfig } from './stripeClient.ts';
 
 function paidInFull(ctx: PaidContext, s: CheckoutSession): boolean {
@@ -49,6 +51,11 @@ export async function fulfilCardPayment(ctx: PaidContext, stripe: StripeConfig, 
   if (already) return already;
   if (!paidInFull(ctx, s)) return undefined;
   const record = applyPayment(ctx, s);
+  const mailer = reportMailer();
+  // The address Stripe collected still confirms by email, like every other report sign-up
+  if (record.outcome === 'provisioned' && s.metadata.reports === '1' && record.email && mailer) {
+    await requestWeeklyReport({ store: ctx.store, mailer, publicUrl: ctx.publicUrl }, record.siteId, record.email);
+  }
   // The site name was taken, or the renewed site deleted, between checkout and payment: give the money back
   if (record.outcome === 'refunded' && s.payment_intent) {
     await refundPayment(stripe, s.payment_intent).catch((err) =>

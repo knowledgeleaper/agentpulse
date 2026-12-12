@@ -17,6 +17,8 @@ import { confessionsFor } from './confessions.ts';
 import { cardRoute } from './cardRoutes.ts';
 import { trialLimit } from './trialLimit.ts';
 import { trialRoute } from './trialRoutes.ts';
+import { reportMailer } from './reportMailer.ts';
+import { reportRoute } from './reportRoutes.ts';
 import { eventQuotaFor } from './eventQuota.ts';
 import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
@@ -533,6 +535,19 @@ export async function handleAnalyticsRequest(
 
   const auth = authenticateRequest(store, req);
 
+  const mailer = reportMailer();
+  if (mailer && (pathname.startsWith('/reports/') || (pathname.startsWith('/api/sites/') && pathname.endsWith('/reports')))) {
+    const ctx = paidContext(store);
+    const handled = await reportRoute({
+      signup: { store, mailer, publicUrl: ctx.publicUrl },
+      links: publicLinks(ctx),
+      signedIn: Boolean(auth),
+      canReadSite: (siteId) => Boolean(auth && store.canAccessSite(auth.user, siteId, 'viewer')),
+      readBody: () => readBody(req),
+    }, req, res, pathname, url);
+    if (handled) return;
+  }
+
   if (pathname === '/mcp') {
     const ctx = paidContext(store);
     const reply: McpHttpReply = req.method !== 'POST'
@@ -644,6 +659,7 @@ export async function handleAnalyticsRequest(
         limit: trialLimit,
         links: publicLinks(ctx),
         address: clientIp(req),
+        mailer,
         headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
         readBody: () => readBody(req),
         sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),

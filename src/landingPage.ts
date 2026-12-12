@@ -38,7 +38,7 @@ export function renderLandingPage(opts: {
 <h1>Web analytics that can tell people from AI agents</h1>
 <p class="lede">A growing share of the requests to any public site now comes from ChatGPT fetching pages for its users, AI search indexers, training crawlers, headless browsers and MCP clients. Most analytics tools miss them, because they never run JavaScript, or file them away as bot noise. AgentPulse counts them alongside your human visitors and says which is which.</p>
 ${liveLine(opts.week)}
-${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${monthly.usd} a month or $${annual.usd} a year, or <a href="/buy">buy now</a>. Agents can pay in USDC.</span></p>
+${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${weekly.usd} a week, $${monthly.usd} for 30 days or $${annual.usd} a year, or <a href="/buy">buy now</a>. <strong>Nothing renews automatically.</strong></span></p>
 ` : ''}
 <h2>What it tells apart</h2>
 <dl class="kinds">
@@ -77,13 +77,15 @@ ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free 
 <table class="prices">
 ${repoUrl ? `  <tr><td>Self-hosted</td><td>Free. <a href="${repoUrl}">MIT licensed</a>, Node 24 and SQLite, no dependencies to install. One Docker container.</td></tr>
 ` : ''}  <tr><td>Hosted, free trial</td><td>14 days, no card. <a href="/try">Start one</a>, or agents can <code>POST /api/trial</code></td></tr>
-  <tr><td>Hosted, weekly</td><td>$${weekly.usd} per site per 7 days${opts.cardCheckout ? ' (USDC over x402 only)' : ''}</td></tr>
-  <tr><td>Hosted, monthly</td><td>$${monthly.usd} per site per 30 days</td></tr>
-  <tr><td>Hosted, yearly</td><td>$${annual.usd} per site per 365 days</td></tr>
+  <tr><td>Hosted, a week</td><td>$${weekly.usd} per site</td></tr>
+  <tr><td>Hosted, 30 days</td><td>$${monthly.usd} per site</td></tr>
+  <tr><td>Hosted, a year</td><td>$${annual.usd} per site</td></tr>
 </table>
+<p><strong>No plan renews automatically.</strong> You pay once for the time you choose, and nothing is charged again unless you renew.</p>
+<p>You can also give your email and get a weekly report: how many people and AI agents visited your site, which agents they were and what they read, plus what's new in AI agent traffic across the web.</p>
 <p class="small muted">Every hosted plan includes up to 100,000 events a month per site.${opts.links.contactEmail ? ` Need more? <a href="mailto:${escapeHtml(opts.links.contactEmail)}">Email us</a>.` : ''}</p>
-${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a> (monthly or yearly), or let an agent pay in USDC over x402, below.</p>
-` : ''}<p>There are no event limits on any plan. A per-site rate limit stops runaway scripts, and that's all. If a plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
+${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a>, or let an agent pay in USDC over x402, below.</p>
+` : ''}<p>If a plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
 
 <h2>Agents can sign up by themselves</h2>
 <p>Hosted sites are bought over <a href="https://x402.org">x402</a>: an agent posts to <code>/api/sites</code>, gets an HTTP 402 with the price, pays in USDC on Base, and receives a site and an API token. No account, form or card${opts.cardCheckout ? ' (people can still <a href="/buy">pay by card</a>)' : ''}. What agents need to know is in <a href="/llms.txt">llms.txt</a> and <a href="/openapi.json">the OpenAPI spec</a>.${repoUrl && !opts.cardCheckout ? " If you'd rather not touch crypto, self-host it." : ''}</p>

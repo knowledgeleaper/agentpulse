@@ -7,7 +7,7 @@ const DAY_MS = 86_400_000;
 
 export function plansFromEnv(env: NodeJS.ProcessEnv = process.env): Record<PlanId, Plan> {
   return {
-    weekly: { id: 'weekly', usd: Number(env.X402_WEEKLY_USD || '1.33'), days: 7 },
+    weekly: { id: 'weekly', usd: Number(env.X402_WEEKLY_USD || '2'), days: 7 },
     monthly: { id: 'monthly', usd: Number(env.X402_MONTHLY_USD || '5'), days: 30 },
     annual: { id: 'annual', usd: Number(env.X402_ANNUAL_USD || '50'), days: 365 },
   };

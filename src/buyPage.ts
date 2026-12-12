@@ -13,20 +13,23 @@ form.buy input[type=text], form.buy input[type=email], form.buy input[type=passw
 form.buy fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .4rem; }
 form.buy fieldset:not(.choices) { gap: 1rem; }
 form.buy legend { padding: 0; margin-bottom: .2rem; }
-form.buy fieldset.choices label { display: flex; gap: .5rem; font-weight: 400; }
+form.buy fieldset.choices label, form.buy label.check { display: flex; gap: .5rem; align-items: baseline; font-weight: 400; }
+form.buy .no-renew { margin: 0; }
 form.buy button { justify-self: start; font: inherit; font-weight: 600; padding: .55rem 1.1rem; border-radius: 4px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
 .error { color: #b3261e; font-weight: 600; }
 ${SITE_ID_FIELD_STYLES}`;
 
 const NOINDEX = '<meta name="robots" content="noindex">';
 
-export interface BuyPageInput { form: Partial<CheckoutForm>; plans: Record<PlanId, Plan>; links: PublicPageLinks; headTags?: string; error?: string }
+export interface BuyPageInput { form: Partial<CheckoutForm>; plans: Record<PlanId, Plan>; links: PublicPageLinks; reports: boolean; headTags?: string; error?: string }
 
 const v = (s: string | null | undefined) => escapeHtml(s ?? '');
 
+const PLAN_WORDS: Record<PlanId, string> = { weekly: 'a week', monthly: '30 days', annual: 'a year' };
+
 function planChoices(plans: Record<PlanId, Plan>, chosen: string | undefined): string {
   return cardPlans(plans)
-    .map((p, i) => `<label><input type="radio" name="plan" value="${p.id}"${(chosen ? chosen === p.id : i === 0) ? ' checked' : ''}> $${p.usd} for ${p.days} days</label>`)
+    .map((p) => `<label><input type="radio" name="plan" value="${p.id}"${(chosen ?? 'monthly') === p.id ? ' checked' : ''}> $${p.usd} for ${PLAN_WORDS[p.id]}</label>`)
     .join('');
 }
 
@@ -37,7 +40,7 @@ function siteFields(form: Partial<CheckoutForm>, renewing: boolean): string {
 <label>Domain <small>Optional, e.g. example.com</small><input type="text" name="domain" value="${v(form.domain)}"></label>`;
 }
 
-export function renderBuyPage({ form, plans, links, headTags = '', error }: BuyPageInput): string {
+export function renderBuyPage({ form, plans, links, reports, headTags = '', error }: BuyPageInput): string {
   const renewing = form.kind === 'renewal';
   const body = `
 <h1>${renewing ? 'Renew a site by card' : 'Buy a hosted site by card'}</h1>
@@ -47,9 +50,11 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 <input type="hidden" name="kind" value="${renewing ? 'renewal' : 'signup'}">
 ${siteFields(form, renewing)}
 <fieldset class="choices"><legend class="small muted">Plan</legend>${planChoices(plans, form.plan)}</fieldset>
+${reports && !renewing ? `<label class="check"><input type="checkbox" name="reports" value="1"${form.reports ? ' checked' : ''}> Email a weekly report on this site to the address I pay with, with what's new in AI agent traffic across the web</label>
+` : ''}<p class="no-renew"><strong>Plans do not renew automatically.</strong> You're charged once; nothing is taken again unless you choose to renew.</p>
 <button type="submit">Continue to payment</button>
 </form>
-<p class="small muted">Payment is handled by Stripe; card details never reach AgentPulse. Plans don't renew automatically. Paying in USDC instead? Agents and wallets can use <a href="/llms.txt">x402</a>, which also offers a $${plans.weekly.usd} weekly plan.</p>`;
+<p class="small muted">Payment is handled by Stripe; card details never reach AgentPulse. Paying in USDC instead? Agents and wallets can use <a href="/llms.txt">x402</a>.</p>`;
   return publicPage({
     title: `${renewing ? 'Renew' : 'Buy'} by card · AgentPulse`,
     description: 'Buy or renew a hosted AgentPulse site by card.',

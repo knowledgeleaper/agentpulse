@@ -2,6 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { startTrial, TRIAL_DAYS, type TrialRequest } from './freeTrial.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
+import { requestWeeklyReport } from './reportSignup.ts';
+import type { Mailer } from './sesMail.ts';
 import { normaliseSiteId } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
@@ -13,6 +15,8 @@ export interface TrialRouteIo {
   links: PublicPageLinks;
   // The visitor's network address, used only for the one-trial-a-day check
   address: string;
+  // Present when mail is configured, so the form can offer the weekly report
+  mailer: Mailer | null;
   headTags: () => string;
   readBody: () => Promise<string>;
   sessionCookie: (userId: number) => string;
@@ -27,6 +31,7 @@ function trialRequest(source: Record<string, unknown>): TrialRequest {
     domain: field(source.domain, 253),
     email: field(source.email, 254),
     password: typeof source.password === 'string' ? source.password : '',
+    reports: source.reports === '1' || source.reports === true,
   };
 }
 
@@ -39,14 +44,18 @@ function send(res: ServerResponse, status: number, type: string, body: string, h
 
 async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
   const request = trialRequest(Object.fromEntries(new URLSearchParams(await io.readBody())));
+  if (!io.mailer) request.reports = false;
   const outcome = startTrial(io.ctx.store, io.limit, request, io.address);
   if ('error' in outcome) {
-    send(res, outcome.status, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, form: { ...request, password: '' }, error: outcome.error }));
+    send(res, outcome.status, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { ...request, password: '' }, error: outcome.error }));
     return;
   }
-  const signedIn = Boolean(request.email);
+  const signedIn = Boolean(request.email && request.password);
+  const reportNote = io.mailer && request.reports
+    ? (await requestWeeklyReport({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.siteId, request.email)).message
+    : undefined;
   const headers: Record<string, string> = signedIn ? { 'set-cookie': io.sessionCookie(outcome.userId) } : {};
-  send(res, 201, 'text/html', renderTrialStarted(outcome.siteId, outcome.token, outcome.paidUntil, signedIn, io.ctx.publicUrl, io.links), headers);
+  send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links }), headers);
 }
 
 async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
@@ -57,7 +66,7 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
     send(res, 400, 'application/json', JSON.stringify({ error: 'Body must be JSON: {"siteId":"my-site"}' }));
     return;
   }
-  const request = { ...trialRequest(parsed), email: '', password: '' };
+  const request = { ...trialRequest(parsed), email: '', password: '', reports: false };
   // An agent that doesn't care what its site is called gets a generated name
   if (!request.siteId) request.siteId = freeSiteId(io);
   const outcome = startTrial(io.ctx.store, io.limit, request, io.address);
@@ -78,7 +87,7 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
 // Answers the trial routes and returns true, or returns false for any other path
 export async function trialRoute(io: TrialRouteIo, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
   if (req.method === 'GET' && pathname === '/try') {
-    send(res, 200, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, form: { siteId: freeSiteId(io) }, headTags: io.headTags() }));
+    send(res, 200, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { siteId: freeSiteId(io) }, headTags: io.headTags() }));
     return true;
   }
   if (req.method === 'POST' && pathname === '/try') {
